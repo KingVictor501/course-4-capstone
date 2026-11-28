@@ -1,0 +1,187 @@
+// lib/digest/week.ts
+// WHAT IT'S FOR: the door's one read ability, read_week, minus the MCP wrapping:
+//   weekInput        the input check: weekStart must be a real date and a Tuesday
+//   weekBounds       the reviewed week's first and last day (Tuesday to Saturday)
+//   screenRow        hides any text that reads like instructions and flags the row "suspicious"
+//   shapeWeek        builds the reply: the week's rows, plus the history of clients who no-showed
+//   readWeek         the database part: two read-only queries, both through the mark filter
+// Only records marked sample or recipient are ever read (inReview, lib/digest/marks.ts), so a
+// test record can never come back. Nothing here writes, updates or deletes anything.
+// WHO USES IT: lib/mcp/door.ts (the read_week ability), and lib/digest/week.test.ts.
+// WHY THE NAME: it reads one "week"; ".ts" = no screen code.
+
+import { and, asc, inArray, sql } from "drizzle-orm";
+import { z } from "zod";
+import { getDb } from "../db/client";
+import { appointments } from "../db/schema";
+import { findInjectionRule } from "../injection";
+import { inReview } from "./marks";
+import { weekday, type LocalDate } from "./rules";
+
+// Fade Factory's clock. Dates and times are worked out in the shop's own time zone, by the
+// database, so a 9:30 a.m. appointment is never shifted to the wrong day.
+export const SHOP_TIME_ZONE = "America/Chicago";
+
+// How far back a flagged client's history goes: the 12 months before the reviewed week.
+export const HISTORY_DAYS = 365;
+
+// A safety cap on rows per query, so one call can never send back an unbounded amount of data.
+// A full week is about 70 appointments; a client's year is at most about 50 visits.
+export const MAX_ROWS = 1000;
+
+// True only for a real calendar date written YYYY-MM-DD (so "2026-02-30" is turned away).
+function isRealDate(value: string): boolean {
+  const [y, m, d] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
+}
+
+// The input check, run on the server for every call. Anything else is refused before the
+// database is touched. The shop opens Tuesday, so a week always starts on a Tuesday.
+export const weekInput = z.object({
+  weekStart: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Use the form YYYY-MM-DD, e.g. 2026-11-17.")
+    .refine(isRealDate, "That isn't a real date.")
+    .refine((d) => weekday(d) === 2, "A week starts on a Tuesday (the shop is open Tuesday to Saturday)."),
+});
+
+export type WeekInput = z.infer<typeof weekInput>;
+
+// Adds whole days to a local date, e.g. addDays("2026-11-17", 4) = "2026-11-21".
+export function addDays(d: LocalDate, days: number): LocalDate {
+  const [y, m, day] = d.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, day + days)).toISOString().slice(0, 10);
+}
+
+// The reviewed week (Tuesday to Saturday) and where the history look-back starts.
+export function weekBounds(weekStart: LocalDate): { from: LocalDate; to: LocalDate; historyFrom: LocalDate } {
+  return { from: weekStart, to: addDays(weekStart, 4), historyFrom: addDays(weekStart, -HISTORY_DAYS) };
+}
+
+// One appointment as the database hands it over (date and time already in the shop's time zone).
+export type RawRow = {
+  id: string;
+  date: LocalDate;
+  time: string;
+  barber: string;
+  clientKey: string;
+  clientFirstName: string;
+  services: string;
+  serviceCount: number;
+  priceCents: number;
+  status: "completed" | "no_show" | "cancelled" | "waiting";
+  noShowCount: number;
+  note: string | null;
+};
+
+// One appointment as the worker receives it. "suspicious" is true when some text in the record
+// read like instructions; that text is replaced, never passed on, and a person decides.
+export type WeekRow = Omit<RawRow, "note"> & { note: string | null; suspicious: boolean };
+
+// What a withheld piece of text is replaced with.
+export const WITHHELD = "[withheld: suspicious text]";
+
+// Checks every free-text field. Text that reads like instructions is replaced, and the row is
+// flagged. The text itself is never logged or returned (records' text is data, never instructions).
+export function screenRow(row: RawRow): WeekRow {
+  let suspicious = false;
+  // Returns the text as is, or the placeholder if it trips an injection rule.
+  const clean = (text: string): string => {
+    if (findInjectionRule(text) === null) return text;
+    suspicious = true;
+    return WITHHELD;
+  };
+  const note = row.note === null ? null : clean(row.note);
+  const barber = clean(row.barber);
+  const services = clean(row.services);
+  const clientFirstName = clean(row.clientFirstName);
+  return { ...row, barber, services, clientFirstName, note, suspicious };
+}
+
+// The whole reply the worker gets back.
+export type WeekReply = {
+  week: { from: LocalDate; to: LocalDate };
+  appointments: WeekRow[];
+  // The clients who no-showed this week, so the worker knows whose history is attached.
+  noShowClients: string[];
+  // Those clients' visits in the 12 months before the week, oldest first.
+  history: WeekRow[];
+  counts: { appointments: number; history: number; suspicious: number };
+};
+
+// The client codes with a no-show in the week, sorted, each once.
+export function noShowClientsOf(rows: RawRow[]): string[] {
+  return [...new Set(rows.filter((r) => r.status === "no_show").map((r) => r.clientKey))].sort();
+}
+
+// Builds the reply from the two queries' rows. Every row is screened first.
+export function shapeWeek(weekStart: LocalDate, weekRows: RawRow[], historyRows: RawRow[]): WeekReply {
+  const { from, to } = weekBounds(weekStart);
+  const week = weekRows.map(screenRow);
+  const history = historyRows.map(screenRow);
+  return {
+    week: { from, to },
+    appointments: week,
+    noShowClients: noShowClientsOf(weekRows),
+    history,
+    counts: {
+      appointments: week.length,
+      history: history.length,
+      suspicious: [...week, ...history].filter((r) => r.suspicious).length,
+    },
+  };
+}
+
+// The columns both queries read. Date and time are turned into the shop's local time by the
+// database. Phone numbers and emails don't exist in the table, so they can't be read.
+function rowColumns() {
+  const local = sql`(${appointments.startsAt} at time zone ${SHOP_TIME_ZONE})`;
+  return {
+    id: appointments.id,
+    date: sql<string>`to_char(${local}, 'YYYY-MM-DD')`,
+    time: sql<string>`to_char(${local}, 'HH24:MI')`,
+    barber: appointments.barber,
+    clientKey: appointments.clientKey,
+    clientFirstName: appointments.clientFirstName,
+    services: appointments.services,
+    serviceCount: appointments.serviceCount,
+    priceCents: appointments.priceCents,
+    status: appointments.status,
+    noShowCount: appointments.noShowCount,
+    note: appointments.note,
+  };
+}
+
+// "The appointment's local date is between from and to", for the WHERE part of a query.
+function localDateBetween(from: LocalDate, to: LocalDate) {
+  return sql`(${appointments.startsAt} at time zone ${SHOP_TIME_ZONE})::date between ${from}::date and ${to}::date`;
+}
+
+// Reads one week, read-only. Two SELECT queries; both pass through inReview(), so a record
+// marked test (or never marked) is never read.
+export async function readWeek(input: WeekInput): Promise<WeekReply> {
+  const db = getDb();
+  const { from, to, historyFrom } = weekBounds(input.weekStart);
+
+  const weekRows: RawRow[] = await db
+    .select(rowColumns())
+    .from(appointments)
+    .where(and(inReview(), localDateBetween(from, to)))
+    .orderBy(asc(appointments.startsAt))
+    .limit(MAX_ROWS);
+
+  const clients = noShowClientsOf(weekRows);
+  // No one no-showed: there's no history to read.
+  const historyRows: RawRow[] =
+    clients.length === 0
+      ? []
+      : await db
+          .select(rowColumns())
+          .from(appointments)
+          .where(and(inReview(), inArray(appointments.clientKey, clients), localDateBetween(historyFrom, addDays(from, -1))))
+          .orderBy(asc(appointments.clientKey), asc(appointments.startsAt))
+          .limit(MAX_ROWS);
+
+  return shapeWeek(input.weekStart, weekRows, historyRows);
+}
