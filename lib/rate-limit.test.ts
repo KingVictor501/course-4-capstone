@@ -56,3 +56,9 @@ test("ApiError carries extra headers such as Retry-After", () => {
   assert.equal(e.headers["Retry-After"], "60");
   assert.deepEqual(new ApiError(400, "X", "Bad.").headers, {});
 });
+
+test("the door's limit counts only refused knocks, with its own name in the key", () => {
+  assert.equal(RATE_LIMITS.door_refused_ip.max, 30);
+  assert.match(limitKey("door_refused_ip", "203.0.113.7", "s"), /^door_refused_ip:[0-9a-f]{32}$/);
+  assert.notEqual(limitKey("door_refused_ip", "203.0.113.7", "s"), limitKey("login_ip", "203.0.113.7", "s"));
+});
