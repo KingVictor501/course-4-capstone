@@ -16,7 +16,8 @@ Fade Factory, a barbershop). Read `docs/scoping.md` first: it is the contract fo
   message and wait for my yes. Commit messages start with an action verb, one line, and never
   include a Co-Authored-By or any attribution line. Push only when I say "push".
 - Run tests and checks yourself and tell me the result.
-- Restate every remaining to-do in each reply.
+- Restate every remaining to-do after each finished step, not in the middle of one. Mid-step,
+  give only the current step's remaining directions, in full.
 - Catch small details I haven't mentioned, and ask before changing or deleting anything.
 - Never ask me to paste a real key, password or connection string into the chat. Tell me which
   file or dashboard to put it in.
