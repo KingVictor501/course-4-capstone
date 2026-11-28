@@ -11,7 +11,7 @@
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { ApiError } from "@/lib/api-error";
-import { createSessionToken, SESSION_COOKIE, SESSION_DAYS, sessionCookieOptions } from "@/lib/auth/session";
+import { createSessionToken, SESSION_COOKIE, SESSION_HOURS, sessionCookieOptions } from "@/lib/auth/session";
 import { isValidKey } from "@/lib/keys";
 import { log } from "@/lib/logger";
 import { clientIp, enforceRateLimit } from "@/lib/rate-limit";
@@ -38,6 +38,6 @@ export const POST = withLogging("/api/auth/login", async (request) => {
   log.info("status_sign_in", { ok });
   if (!ok) throw new ApiError(401, "INVALID_KEY", "That key didn't work.");
 
-  (await cookies()).set(SESSION_COOKIE, await createSessionToken(), sessionCookieOptions(SESSION_DAYS * 24 * 60 * 60));
+  (await cookies()).set(SESSION_COOKIE, await createSessionToken(), sessionCookieOptions(SESSION_HOURS * 60 * 60));
   return Response.json({ ok: true });
 });

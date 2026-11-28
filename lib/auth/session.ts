@@ -5,7 +5,9 @@
 //   - The token is signed with SESSION_SECRET (from .env), so nobody can fake or edit one.
 //   - The cookie is httpOnly (page scripts can't read it), Secure on the deployed site (HTTPS
 //     only), and SameSite=Lax (not sent along when another site links or posts to this one).
-//   - It expires after SESSION_DAYS; signing out deletes it straight away.
+//   - It expires after SESSION_HOURS (12). Signing out deletes the cookie in that browser straight
+//     away. The server keeps no list of sessions, so a COPY of a token would still work until it
+//     expires; the short life is what limits that.
 // HOW THE KEY REACHES THE PAGE: the key is typed into the sign-in form and sent once in the body
 // of a POST over HTTPS. It is never in a link, never stored in the browser, and never logged.
 // What the browser keeps is only this signed token, in the cookie above.
@@ -17,7 +19,7 @@
 import { jwtVerify, SignJWT } from "jose";
 
 export const SESSION_COOKIE = "status_session";
-export const SESSION_DAYS = 7;
+export const SESSION_HOURS = 12;
 const ALG = "HS256";
 const ISSUER = "course-4-capstone";
 // The only thing a token can say.
@@ -30,9 +32,9 @@ function secretKey(): Uint8Array {
   return new TextEncoder().encode(secret);
 }
 
-// Makes a signed token that says "signed in to the status page", valid for SESSION_DAYS.
+// Makes a signed token that says "signed in to the status page", valid for SESSION_HOURS.
 export async function createSessionToken(): Promise<string> {
-  return new SignJWT({}).setProtectedHeader({ alg: ALG }).setSubject(SUBJECT).setIssuer(ISSUER).setIssuedAt().setExpirationTime(`${SESSION_DAYS}d`).sign(secretKey());
+  return new SignJWT({}).setProtectedHeader({ alg: ALG }).setSubject(SUBJECT).setIssuer(ISSUER).setIssuedAt().setExpirationTime(`${SESSION_HOURS}h`).sign(secretKey());
 }
 
 // True only for a token this server signed, that hasn't expired. Anything else (missing,

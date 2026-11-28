@@ -37,8 +37,9 @@ How the key reaches the page:
   a POST over HTTPS. It never rides in a link, and the sign-in logs only whether it worked.
 - **Where it's stored:** the server compares it with its own copy (in constant time) and forgets
   it. The browser keeps no key, only a signed "signed in" cookie that is `HttpOnly` (page scripts
-  can't read it), `Secure` (HTTPS only on the live site) and `SameSite=Lax`. It expires after 7
-  days, and Log out deletes it at once.
+  can't read it), `Secure` (HTTPS only on the live site) and `SameSite=Lax`. It expires after 12
+  hours. Log out deletes the cookie in that browser at once. The server keeps no list of sessions,
+  so a copy of the cookie would still work until its 12 hours are up; the short life is the limit.
 - **What can read it:** the cookie can't be forged without `SESSION_SECRET`, which lives in the
   same two places as the key. Anyone who can open the Vercel project's settings can reach the
   server's copy of the key; Secret values can't be shown again in the dashboard once saved.

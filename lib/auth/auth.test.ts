@@ -8,8 +8,8 @@
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 // SignJWT (from jose) lets the tests make expired or wrong tokens on purpose.
-import { SignJWT } from "jose";
-import { createSessionToken, isValidSessionToken, sessionCookieOptions } from "./session";
+import { decodeJwt, SignJWT } from "jose";
+import { createSessionToken, isValidSessionToken, SESSION_HOURS, sessionCookieOptions } from "./session";
 
 const SECRET = "test-session-secret-that-is-at-least-32-chars";
 const original = { secret: process.env.SESSION_SECRET, env: process.env.NODE_ENV };
@@ -38,6 +38,13 @@ test("a token signed with a different secret is refused", async () => {
   const token = await createSessionToken();
   process.env.SESSION_SECRET = "a-completely-different-secret-of-32-plus-chars";
   assert.equal(await isValidSessionToken(token), false);
+});
+
+test("a sign-in lasts 12 hours: the token and the cookie agree", async () => {
+  assert.equal(SESSION_HOURS, 12);
+  const { iat, exp } = decodeJwt(await createSessionToken());
+  assert.equal((exp ?? 0) - (iat ?? 0), 12 * 60 * 60);
+  assert.equal(sessionCookieOptions(SESSION_HOURS * 60 * 60).maxAge, 43200);
 });
 
 test("an expired token is refused", async () => {
