@@ -16,11 +16,10 @@ import { getDb } from "../db/client";
 import { appointments } from "../db/schema";
 import { findInjectionRule } from "../injection";
 import { inReview } from "./marks";
-import { weekday, type LocalDate } from "./rules";
+import { SHOP_TIME_ZONE, weekday, type LocalDate } from "./rules";
 
-// Fade Factory's clock. Dates and times are worked out in the shop's own time zone, by the
-// database, so a 9:30 a.m. appointment is never shifted to the wrong day.
-export const SHOP_TIME_ZONE = "America/Chicago";
+// Dates and times are worked out in the shop's own time zone (SHOP_TIME_ZONE, lib/digest/rules.ts),
+// by the database, so a 9:30 a.m. appointment is never shifted to the wrong day.
 
 // How far back a flagged client's history goes: the 12 months before the reviewed week.
 export const HISTORY_DAYS = 365;

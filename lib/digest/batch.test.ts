@@ -40,11 +40,11 @@ test("IDs are fixed, so loading twice can't duplicate", () => {
   assert.match(recordId("c-001:2026-11-20"), /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-a[0-9a-f]{3}-[0-9a-f]{12}$/);
 });
 
-test("times are Central: 11:00 on 20 Nov is 17:00 UTC, 11:00 on 22 May is 16:00 UTC", () => {
+test("times are Eastern: 11:00 on 20 Nov is 16:00 UTC, 11:00 on 22 May is 15:00 UTC", () => {
   const nov = BATCH.find((r) => r.key === "c-001:2026-11-20")!;
   const may = BATCH.find((r) => r.key === "c-001:2026-05-22")!;
-  assert.equal(startsAt(nov).toISOString(), "2026-11-20T17:00:00.000Z");
-  assert.equal(startsAt(may).toISOString(), "2026-05-22T16:00:00.000Z");
+  assert.equal(startsAt(nov).toISOString(), "2026-11-20T16:00:00.000Z");
+  assert.equal(startsAt(may).toISOString(), "2026-05-22T15:00:00.000Z");
 });
 
 test("no record has a phone number or email in it", () => {

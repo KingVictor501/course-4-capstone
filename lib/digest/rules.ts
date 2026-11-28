@@ -12,6 +12,11 @@
 // A local date, e.g. "2026-11-20".
 export type LocalDate = string;
 
+// The shop's clock. Fade Factory is in the Eastern time zone, so every date and time the app
+// shows or works out (the reviewed week, an appointment's time, the status page) uses this one
+// setting. The database turns a stored moment into shop time with it.
+export const SHOP_TIME_ZONE = "America/New_York";
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // Turns "2026-11-20" into midnight UTC on that day, only so two dates can be subtracted.

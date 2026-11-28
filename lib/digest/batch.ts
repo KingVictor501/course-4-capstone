@@ -1,6 +1,6 @@
 // lib/digest/batch.ts
 // WHAT IT'S FOR: the first batch of made-up records for Fade Factory, Ben's made-up barbershop
-// (open Tuesday to Saturday, Central time). Everything here is invented: the barbers, the clients,
+// (open Tuesday to Saturday, Eastern time). Everything here is invented: the barbers, the clients,
 // every visit. No phone numbers or emails exist anywhere.
 //
 //   The reviewed week (Tue 17 to Sat 21 November 2026): 10 appointments marked "sample".
@@ -135,14 +135,14 @@ export const BATCH: BatchRecord[] = [
   },
 ];
 
-// Central time: -05:00 during daylight saving (8 Mar to 1 Nov 2026), -06:00 otherwise.
-function centralOffset(d: LocalDate): string {
-  return d >= "2026-03-08" && d < "2026-11-01" ? "-05:00" : "-06:00";
+// Eastern time: -04:00 during daylight saving (8 Mar to 1 Nov 2026), -05:00 otherwise.
+function easternOffset(d: LocalDate): string {
+  return d >= "2026-03-08" && d < "2026-11-01" ? "-04:00" : "-05:00";
 }
 
 // The exact moment a record starts.
 export function startsAt(r: BatchRecord): Date {
-  return new Date(`${r.date}T${r.time}:00${centralOffset(r.date)}`);
+  return new Date(`${r.date}T${r.time}:00${easternOffset(r.date)}`);
 }
 
 // A fixed ID made from the record's key, so the same record always gets the same ID.
