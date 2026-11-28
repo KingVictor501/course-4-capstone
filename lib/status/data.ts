@@ -1,14 +1,19 @@
 // lib/status/data.ts
 // WHAT IT'S FOR: the database side of the status page.
-//   searchLogs  log lines, newest first, filtered by level, event, route and time range
+//   searchLogs      log lines, newest first, filtered by level, event, route and time range
+//   recentAudit     the newest audit lines: who, what, when, how many rows (never contents)
+//   recordsSummary  how many records carry each mark, how many the worker may read, and the
+//                   planted test record(s) with only an ID, mark, date, status and client code
 // Only called after the sign-in check (lib/auth/status-access.ts).
 // WHO USES IT: the status page. The filter rules are in lib/status/rules.ts (tested).
 // WHY THE NAME: status page data; ".ts" = no screen code.
 
-import { and, desc, eq, gte, ilike, lt, ne, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, gte, ilike, lt, ne, sql, type SQL } from "drizzle-orm";
 import { getDb } from "../db/client";
-import { logEntries } from "../db/schema";
-import type { LogFilters } from "./rules";
+import { appointments, audit, logEntries } from "../db/schema";
+import { inReview } from "../digest/marks";
+import { SHOP_TIME_ZONE } from "../digest/rules";
+import type { AuditLine, LogFilters } from "./rules";
 
 // One log line as the page shows it (the time as text, ready to print).
 export type LogRow = { id: string; ts: string; level: string; event: string; route: string | null; requestId: string | null; details: unknown };
@@ -28,4 +33,45 @@ export async function searchLogs(filters: LogFilters, now: Date = new Date(), li
     .orderBy(desc(logEntries.ts))
     .limit(limit);
   return rows.map((r) => ({ ...r, ts: r.ts.toISOString() }));
+}
+
+// The newest audit lines, newest first. Only four columns are read: actor, action, rows and time.
+export async function recentAudit(limit = 50): Promise<AuditLine[]> {
+  const rows = await getDb()
+    .select({ ts: audit.ts, actor: audit.actor, action: audit.action, rows: audit.rows })
+    .from(audit)
+    .orderBy(desc(audit.ts))
+    .limit(limit);
+  return rows.map((r) => ({ ...r, ts: r.ts.toISOString() }));
+}
+
+// A planted test record as the page shows it. No name, note or price: it's enough to see the mark.
+export type TestRecordRow = { id: string; mark: string; date: string; status: string; clientKey: string };
+
+export type RecordsSummary = {
+  // How many records carry each mark, e.g. [{ mark: "sample", n: 61 }, { mark: "test", n: 1 }].
+  byMark: { mark: string; n: number }[];
+  total: number;
+  // How many the worker's read can return: the same inReview() filter the door uses.
+  readable: number;
+  testRecords: TestRecordRow[];
+};
+
+// Counts records by mark and lists the test record(s). Reads counts and a few non-private columns only.
+export async function recordsSummary(): Promise<RecordsSummary> {
+  const db = getDb();
+  const byMark = await db.select({ mark: appointments.mark, n: count() }).from(appointments).groupBy(appointments.mark).orderBy(appointments.mark);
+  const [readable] = await db.select({ n: count() }).from(appointments).where(inReview());
+  const testRecords = await db
+    .select({
+      id: appointments.id,
+      mark: appointments.mark,
+      date: sql<string>`to_char(${appointments.startsAt} at time zone ${SHOP_TIME_ZONE}, 'YYYY-MM-DD')`,
+      status: appointments.status,
+      clientKey: appointments.clientKey,
+    })
+    .from(appointments)
+    .where(eq(appointments.mark, "test"))
+    .limit(5);
+  return { byMark, total: byMark.reduce((sum, m) => sum + m.n, 0), readable: readable?.n ?? 0, testRecords };
 }

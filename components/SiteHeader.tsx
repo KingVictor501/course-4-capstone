@@ -1,6 +1,6 @@
 // components/SiteHeader.tsx
 // WHAT IT'S FOR: the bar across the top of every page: the app's name (a link home) and, once
-// this browser is signed in to the status page, the Logs link and Log out. Signed out, it shows
+// this browser is signed in to the status page, the Status and Logs links and Log out. Signed out, it shows
 // only "Sign in". A server component: it checks the sign-in on the server, then hands the links
 // to NavMenu (the only part that runs in the browser, for the active link and the phone menu).
 // WHO USES IT: app/layout.tsx.
@@ -10,7 +10,10 @@ import Link from "next/link";
 import { isSignedIn } from "@/lib/auth/status-access";
 import NavMenu, { type NavLink } from "./NavMenu";
 
-const SIGNED_IN: NavLink[] = [{ href: "/admin/logs", label: "Logs" }];
+const SIGNED_IN: NavLink[] = [
+  { href: "/admin/status", label: "Status" },
+  { href: "/admin/logs", label: "Logs" },
+];
 const SIGNED_OUT: NavLink[] = [{ href: "/login", label: "Sign in" }];
 
 export default async function SiteHeader() {

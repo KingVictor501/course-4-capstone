@@ -5,7 +5,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseLogFilters } from "./rules";
+import { auditDay, auditTime, formatAuditLine, parseLogFilters } from "./rules";
 
 test("log filters are read safely from the URL", () => {
   const f = parseLogFilters({ level: "error", event: " request_failed ", route: "/api/mcp", range: "7d" });
@@ -18,4 +18,19 @@ test("log filters are read safely from the URL", () => {
   assert.equal(bad.range, "24h", "an unknown range falls back to 24 hours");
   assert.equal(bad.event?.length, 80, "long text is capped");
   assert.equal(parseLogFilters({ debug: "1" }).hideDebug, false);
+});
+
+test("an audit line reads like '18:15:08 worker read-week 61 rows', in shop time", () => {
+  // 23:15:08 UTC on 28 Nov is 18:15:08 in New York (EST, UTC-5).
+  const ts = "2026-11-28T23:15:08.000Z";
+  assert.equal(auditTime(ts), "18:15:08");
+  assert.equal(auditDay(ts), "Nov 28");
+  assert.equal(formatAuditLine({ ts, actor: "worker", action: "read-week", rows: 61 }), "18:15:08 worker read-week 61 rows");
+  assert.equal(formatAuditLine({ ts, actor: "worker", action: "read-week", rows: 1 }), "18:15:08 worker read-week 1 row");
+  assert.equal(formatAuditLine({ ts, actor: "stranger", action: "door-refused", rows: null }), "18:15:08 stranger door-refused");
+});
+
+test("midnight shows as 00:xx, not 24:xx, and summer time uses UTC-4", () => {
+  assert.equal(auditTime("2026-11-29T05:05:00.000Z"), "00:05:00");
+  assert.equal(auditTime("2026-07-04T17:00:00.000Z"), "13:00:00");
 });

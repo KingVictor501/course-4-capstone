@@ -1,12 +1,12 @@
 // app/admin/logs/page.tsx
 // WHAT IT'S FOR: the log viewer, at /admin/logs: the saved log lines, newest first, filterable by
 // level, event, route and time range. Click a line to see its details. Behind the status page
-// sign-in: a browser that isn't signed in is sent to /login.
+// sign-in: a browser that isn't signed in gets a plain 401 (app/unauthorized.tsx).
 // WHO USES IT: the builder, to watch what the app and the worker are doing.
 // WHY THE NAME: folder path = URL (/admin/logs).
 
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { unauthorized } from "next/navigation";
 import { isSignedIn } from "@/lib/auth/status-access";
 import { searchLogs } from "@/lib/status/data";
 import { LOG_LEVELS, LOG_RANGES, parseLogFilters } from "@/lib/status/rules";
@@ -22,8 +22,8 @@ const LEVEL_STYLE: Record<string, string> = {
 };
 
 export default async function LogsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  // Only a signed-in browser sees the logs.
-  if (!(await isSignedIn())) redirect("/login");
+  // Only a signed-in browser sees the logs. This check runs before anything is read.
+  if (!(await isSignedIn())) unauthorized();
 
   const filters = parseLogFilters(await searchParams);
   const rows = await searchLogs(filters);

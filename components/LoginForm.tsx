@@ -1,7 +1,7 @@
 // components/LoginForm.tsx
 // WHAT IT'S FOR: the sign-in form on /login: one password-style box for the status key and a
 // Sign in button. It sends the key once to POST /api/auth/login and, if the server accepts it,
-// goes to the logs. The key is never put in the address bar or saved in the browser.
+// goes to the status page. The key is never put in the address bar or saved in the browser.
 // WHO USES IT: app/login/page.tsx.
 // WHY THE NAME: the login form; ".tsx" = screen code. "use client" because it has a form and
 // "Signing in…" states.
@@ -17,7 +17,7 @@ export default function LoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // Sends the key, then goes to the logs, or shows the server's short message.
+  // Sends the key, then goes to the status page, or shows the server's short message.
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
@@ -34,7 +34,7 @@ export default function LoginForm() {
         return;
       }
       setKey("");
-      router.push("/admin/logs");
+      router.push("/admin/status");
       router.refresh();
     } catch {
       setError("Couldn't reach the server. Check your connection and try again.");

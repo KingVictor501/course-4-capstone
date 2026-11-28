@@ -11,6 +11,8 @@
 //   X-Frame-Options          an older way of saying "don't put this site in a frame"
 //   Permissions-Policy       the site never asks for the camera, microphone or location
 // (Strict-Transport-Security, "always use HTTPS", is added by Vercel already.)
+// experimental.authInterrupts turns on unauthorized(), which lets a page say "401, not signed in"
+// (app/unauthorized.tsx) instead of quietly redirecting.
 // agentRules: false stops `next dev` from writing an AGENTS.md file into the project.
 // WHO USES IT: Next.js reads it when building and serving the app.
 // WHY THE NAME: Next.js looks for "next.config"; ".ts" because the project is TypeScript.
@@ -36,6 +38,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Don't create AGENTS.md: this project's working rules live in CLAUDE.md.
   agentRules: false,
+  experimental: { authInterrupts: true },
   async headers() {
     return [
       {
