@@ -20,7 +20,7 @@ function pagesUnder(dir: string): string[] {
 }
 
 // The functions that read the database for the status pages.
-const READS = ["searchLogs(", "recentAudit(", "recordsSummary("];
+const READS = ["searchLogs(", "recentAudit(", "recordsSummary(", "pendingProposals("];
 
 test("there are admin pages to guard", () => {
   assert.ok(pagesUnder("app/admin").length >= 2);
@@ -41,4 +41,21 @@ test("every admin page checks the sign-in, answers 401, and does it before any r
 test("nothing under app/admin reads data in a place that skips the check (no route handlers or layouts)", () => {
   const others = readdirSync("app/admin", { recursive: true, encoding: "utf8" }).filter((f) => /(^|\/)(route|layout)\.tsx?$/.test(f));
   assert.deepEqual(others, []);
+});
+
+test("the decide route checks the sign-in first, then the origin, before it reads or changes anything", () => {
+  const source = readFileSync("app/api/admin/decide/route.ts", "utf8");
+  const signIn = source.indexOf("if (!(await isSignedIn())) throw new ApiError(401");
+  assert.ok(signIn >= 0, "the route must refuse without the sign-in (401)");
+  for (const later of ["sameOrigin(request)", "request.json(", "decideProposal(", "recordTouch("]) {
+    const at = source.indexOf(later);
+    assert.ok(at > signIn, `the sign-in check must come before ${later}`);
+  }
+  assert.ok(!/export const (GET|PUT|PATCH|DELETE)\b/.test(source), "the route answers POST only");
+});
+
+test("the worker's door has no way to approve or decide anything", () => {
+  const door = readFileSync("lib/mcp/door.ts", "utf8");
+  assert.ok(!/decide|approve|reject/i.test(door.replace(/\/\/.*$/gm, "")), "no approve or decide code in the door");
+  assert.ok(!/registerTool\(\s*"(approve|decide|reject)/.test(door), "no approve ability registered");
 });

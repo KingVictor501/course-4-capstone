@@ -1,5 +1,6 @@
 // app/admin/status/page.tsx
 // WHAT IT'S FOR: the status page, at /admin/status. Behind the sign-in, it shows:
+//   Pending          the worker's proposals waiting for my yes or no, with Approve and Reject
 //   Worker activity  the newest audit lines: who touched the door, what, when, how many rows
 //   Records          how many records carry each mark, how many the worker can read, and the
 //                    planted test record, so you can see the test record is there and is NOT read
@@ -13,8 +14,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { unauthorized } from "next/navigation";
+import DecideButtons from "@/components/DecideButtons";
 import { isSignedIn } from "@/lib/auth/status-access";
-import { recentAudit, recordsSummary } from "@/lib/status/data";
+import { pendingProposals, recentAudit, recordsSummary } from "@/lib/status/data";
 import { auditDay, formatAuditLine } from "@/lib/status/rules";
 
 export const metadata: Metadata = { title: "Status", robots: { index: false, follow: false } };
@@ -24,11 +26,32 @@ export default async function StatusPage() {
   // The sign-in check comes first. Nothing below runs, and nothing is read, without it.
   if (!(await isSignedIn())) unauthorized();
 
-  const [lines, records] = await Promise.all([recentAudit(), recordsSummary()]);
+  const [pending, lines, records] = await Promise.all([pendingProposals(), recentAudit(), recordsSummary()]);
 
   return (
     <main className="!max-w-4xl">
       <h1 className="!mt-2">Status</h1>
+
+      <h2>Pending</h2>
+      <p className="text-sm">
+        The worker&apos;s proposals waiting for your yes or no. Deciding records your answer only: nothing is written to a client yet.
+      </p>
+      {pending.length === 0 ? (
+        <p className="rounded-lg border border-border bg-surface p-3">Nothing is waiting.</p>
+      ) : (
+        <ul className="!list-none !p-0 grid gap-2">
+          {pending.map((p) => (
+            <li key={p.id} className="grid gap-2 rounded border border-border bg-bg px-3 py-2 text-sm">
+              <span>
+                Week of {p.weekStart} · client <span className="font-mono">{p.clientKey}</span> · proposed call: <strong>{p.call}</strong>
+              </span>
+              <span>{p.reason}</span>
+              <span className="font-mono text-xs text-text-muted">{p.id}</span>
+              <DecideButtons id={p.id} />
+            </li>
+          ))}
+        </ul>
+      )}
 
       <h2>Worker activity</h2>
       <p className="text-sm">

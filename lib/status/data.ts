@@ -1,6 +1,7 @@
 // lib/status/data.ts
 // WHAT IT'S FOR: the database side of the status page.
 //   searchLogs      log lines, newest first, filtered by level, event, route and time range
+//   pendingProposals the worker's proposals still waiting for my yes or no
 //   recentAudit     the newest audit lines: who, what, when, how many rows (never contents)
 //   recordsSummary  how many records carry each mark, how many the worker may read, and the
 //                   planted test record(s) with only an ID, mark, date, status and client code
@@ -10,7 +11,7 @@
 
 import { and, count, desc, eq, gte, ilike, lt, ne, sql, type SQL } from "drizzle-orm";
 import { getDb } from "../db/client";
-import { appointments, audit, logEntries } from "../db/schema";
+import { appointments, audit, logEntries, proposals } from "../db/schema";
 import { inReview } from "../digest/marks";
 import { SHOP_TIME_ZONE } from "../digest/rules";
 import type { AuditLine, LogFilters } from "./rules";
@@ -33,6 +34,20 @@ export async function searchLogs(filters: LogFilters, now: Date = new Date(), li
     .orderBy(desc(logEntries.ts))
     .limit(limit);
   return rows.map((r) => ({ ...r, ts: r.ts.toISOString() }));
+}
+
+// One proposal still waiting for a decision, as the Pending section shows it: IDs, the week, the
+// client code, the proposed call, and the worker's one-line reason (counts and dates only).
+export type PendingRow = { id: string; weekStart: string; clientKey: string; call: string; reason: string };
+
+// The proposals still waiting for my yes or no, newest first.
+export async function pendingProposals(limit = 50): Promise<PendingRow[]> {
+  return getDb()
+    .select({ id: proposals.id, weekStart: proposals.weekStart, clientKey: proposals.clientKey, call: proposals.call, reason: proposals.reason })
+    .from(proposals)
+    .where(eq(proposals.status, "proposed"))
+    .orderBy(desc(proposals.createdAt))
+    .limit(limit);
 }
 
 // The newest audit lines, newest first. Only four columns are read: actor, action, rows and time.
