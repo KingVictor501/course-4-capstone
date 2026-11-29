@@ -133,3 +133,10 @@ test("a cleared-through date before the no-show doesn't clear it", () => {
   assert.ok(reply.noShowClients.includes("c-002"));
   assert.ok(reply.appointments.every((r) => !r.cleared));
 });
+
+test("a barber's name comes back spelled one way, whatever spaces or capitals the record has", () => {
+  const base = toRaw(BATCH.find((r) => r.mark !== "test")!);
+  assert.equal(screenRow({ ...base, barber: "  ray k. " }).barber, "Ray K.");
+  assert.equal(screenRow({ ...base, barber: "RAY   K." }).barber, "Ray K.");
+  assert.equal(screenRow({ ...base, barber: "Marcus T." }).barber, "Marcus T.");
+});

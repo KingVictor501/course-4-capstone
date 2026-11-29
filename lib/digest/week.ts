@@ -92,6 +92,17 @@ export const WITHHELD = "[withheld: suspicious text]";
 
 // Checks every free-text field. Text that reads like instructions is replaced, and the row is
 // flagged. The text itself is never logged or returned (records' text is data, never instructions).
+// Tidies a barber's name so one barber is always spelled one way: extra spaces removed, each word
+// starting with a capital ("  ray k. " becomes "Ray K."). Without it a stray space or capital
+// would split one barber's counts in two.
+export function tidyBarber(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(" ");
+}
+
 export function screenRow(row: RawRow): WeekRow {
   let suspicious = false;
   // Returns the text as is, or the placeholder if it trips an injection rule.
@@ -101,7 +112,9 @@ export function screenRow(row: RawRow): WeekRow {
     return WITHHELD;
   };
   const note = row.note === null ? null : clean(row.note);
-  const barber = clean(row.barber);
+  // Screen the name first (the placeholder stays as is), then tidy the spelling.
+  const screenedBarber = clean(row.barber);
+  const barber = screenedBarber === WITHHELD ? screenedBarber : tidyBarber(screenedBarber);
   const services = clean(row.services);
   const clientFirstName = clean(row.clientFirstName);
   return { ...row, barber, services, clientFirstName, note, suspicious, cleared: false };
