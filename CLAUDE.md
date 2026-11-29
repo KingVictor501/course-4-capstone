@@ -7,8 +7,13 @@ Fade Factory, a barbershop). Read `docs/scoping.md` first: it is the contract fo
 
 - Stack: Next.js (App Router) + React + TypeScript + Tailwind, Postgres on Neon via Drizzle,
   hosted on Vercel. jose for the status page's signed session cookie. zod for every input.
-- One worker, one door (`/api/mcp`), one write (a deposit flag on a client, only after the
-  builder's yes). A second worker is parked in `docs/scoping.md` as a later idea; don't build it.
+- One worker, one door (`/api/mcp`) with two abilities: `read_week` (only reads) and `propose_call`
+  (saves one proposal row, then posts an approval message to Discord). The writes that change a
+  client (a deposit flag, or clearing a passed client's no-shows) happen only after the builder's
+  yes, from the status page (`/api/admin/decide`), never from the door. The stop switch
+  (`settings.paused`) governs the ability that writes (`propose_call`). `read_week` deliberately
+  ignores it, because reading harms no one. A second worker is parked in `docs/scoping.md` as a
+  later idea; don't build it.
 
 ## How I want you to work
 - I'm new to coding. Explain what you built in plain English, file by file.
