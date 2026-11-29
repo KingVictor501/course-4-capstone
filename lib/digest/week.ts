@@ -104,9 +104,10 @@ export type WeekReply = {
   week: { from: LocalDate; to: LocalDate };
   appointments: WeekRow[];
   // The clients who no-showed this week, so the worker knows whose history is attached. A client
-  // who already has a pending proposal for the week is left off this list (and gets no history).
+  // who already has a proposal for the week (pending, approved or rejected) is left off this list
+  // (and gets no history).
   noShowClients: string[];
-  // Client codes left off because they already have a pending proposal for this week.
+  // Client codes left off because they already have a proposal for this week.
   alreadyProposed: string[];
   // Those clients' visits in the 12 months before the week, oldest first.
   history: WeekRow[];
@@ -124,7 +125,7 @@ export function leaveOffPending(clients: string[], pendingClients: string[]): st
 }
 
 // Builds the reply from the two queries' rows. Every row is screened first.
-// "pendingClients" are the clients who already have a pending proposal for the week.
+// "pendingClients" are the clients who already have a proposal for the week, in any state.
 export function shapeWeek(weekStart: LocalDate, weekRows: RawRow[], historyRows: RawRow[], pendingClients: string[] = []): WeekReply {
   const { from, to } = weekBounds(weekStart);
   const week = weekRows.map(screenRow);
@@ -181,10 +182,11 @@ export async function readWeek(input: WeekInput): Promise<WeekReply> {
     .orderBy(asc(appointments.startsAt))
     .limit(MAX_ROWS);
 
-  // Clients who already have a pending proposal for this week are left off the worker's list, and
-  // their history isn't read, so the worker never proposes the same client twice.
+  // Clients who already have a proposal for this week (pending, approved or rejected) are left off the
+  // worker's list, and their history isn't read, so the worker never proposes the same client twice.
+  // A rejected one is mine to deal with (the status page shows it under "Needs you").
   const pendingClients = (
-    await db.select({ clientKey: proposals.clientKey }).from(proposals).where(and(eq(proposals.weekStart, input.weekStart), eq(proposals.status, "proposed")))
+    await db.select({ clientKey: proposals.clientKey }).from(proposals).where(eq(proposals.weekStart, input.weekStart))
   ).map((p) => p.clientKey);
   const clients = leaveOffPending(noShowClientsOf(weekRows), pendingClients);
   // No one left to look at: there's no history to read.

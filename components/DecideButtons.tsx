@@ -26,6 +26,7 @@ export default function DecideButtons({ id }: { id: string }) {
       body: JSON.stringify({ id, decision }),
     }).catch(() => null);
     if (response?.ok) {
+      // A replay (already decided) also comes back OK: refreshing shows where it really stands.
       router.refresh();
       return;
     }

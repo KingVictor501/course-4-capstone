@@ -5,7 +5,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decideInput, planApply, sameOrigin } from "./decide";
+import { confirmationMessage, decideInput, planApply, sameOrigin } from "./decide";
 
 const ID = "0b7c1d2e-3f4a-4b6c-8d9e-0a1b2c3d4e5f";
 
@@ -32,4 +32,22 @@ test("approving a deposit sets the flag, approving a pass clears through the wee
   for (const call of ["close_call", "suspicious", "mismatch", "clear", ""]) {
     assert.equal(planApply(call, "2026-11-17"), null, call);
   }
+});
+
+test("the buttons may also send 'handled', and still nothing else", () => {
+  assert.equal(decideInput.safeParse({ id: ID, decision: "handled" }).success, true);
+  assert.equal(decideInput.safeParse({ id: ID, decision: "delete" }).success, false);
+});
+
+test("the confirmation says what happened and never carries a reason or record text", () => {
+  const base = { kind: "decided", clientKey: "c-002", call: "deposit", weekStart: "2026-11-17" } as const;
+  const approved = confirmationMessage({ ...base, status: "approved", change: { field: "deposit_required", before: "false", after: "true" } }, "https://x.example/admin/status");
+  assert.ok(approved.includes("c-002") && approved.includes("deposit flag is now on") && approved.includes("https://x.example/admin/status"));
+  const cleared = confirmationMessage({ ...base, call: "pass", status: "approved", change: { field: "no_shows_cleared_through", before: "none", after: "2026-11-21" } }, null);
+  assert.ok(cleared.includes("cleared through 2026-11-21"));
+  const handoff = confirmationMessage({ ...base, call: "close_call", status: "approved", change: null }, null);
+  assert.ok(handoff.includes("Nothing was applied"));
+  const rejected = confirmationMessage({ ...base, status: "turned_down", change: null }, null);
+  assert.ok(rejected.includes("You rejected it") && rejected.includes("needing you"), "says it now needs you");
+  for (const text of [approved, cleared, handoff, rejected]) assert.ok(!/reason|no-shows in 12 months/i.test(text), "no reason text");
 });

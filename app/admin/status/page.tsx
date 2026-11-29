@@ -1,5 +1,6 @@
 // app/admin/status/page.tsx
 // WHAT IT'S FOR: the status page, at /admin/status. Behind the sign-in, it shows:
+//   Needs you        proposals I rejected: I deal with those clients myself, then press Handled
 //   Pending          the worker's proposals waiting for my yes or no, with Approve and Reject
 //   Worker activity  the newest audit lines: who touched the door, what, when, how many rows
 //   Records          how many records carry each mark, how many the worker can read, and the
@@ -15,8 +16,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { unauthorized } from "next/navigation";
 import DecideButtons from "@/components/DecideButtons";
+import HandledButton from "@/components/HandledButton";
 import { isSignedIn } from "@/lib/auth/status-access";
-import { pendingProposals, recentAudit, recordsSummary } from "@/lib/status/data";
+import { needsYou, pendingProposals, recentAudit, recordsSummary } from "@/lib/status/data";
 import { auditDay, formatAuditLine } from "@/lib/status/rules";
 
 export const metadata: Metadata = { title: "Status", robots: { index: false, follow: false } };
@@ -26,16 +28,38 @@ export default async function StatusPage() {
   // The sign-in check comes first. Nothing below runs, and nothing is read, without it.
   if (!(await isSignedIn())) unauthorized();
 
-  const [pending, lines, records] = await Promise.all([pendingProposals(), recentAudit(), recordsSummary()]);
+  const [rejected, pending, lines, records] = await Promise.all([needsYou(), pendingProposals(), recentAudit(), recordsSummary()]);
 
   return (
     <main className="!max-w-4xl">
       <h1 className="!mt-2">Status</h1>
 
+      <h2>Needs you</h2>
+      <p className="text-sm">
+        Proposals you rejected. The worker has left these clients off its list, so they are yours to deal with. Press Handled once you have;
+        it only clears the item here and changes nothing about the client.
+      </p>
+      {rejected.length === 0 ? (
+        <p className="rounded-lg border border-border bg-surface p-3">Nothing needs you.</p>
+      ) : (
+        <ul className="!list-none !p-0 grid gap-2">
+          {rejected.map((p) => (
+            <li key={p.id} className="grid gap-2 rounded border border-border bg-bg px-3 py-2 text-sm">
+              <span>
+                Week of {p.weekStart} · client <span className="font-mono">{p.clientKey}</span> · rejected call: <strong>{p.call}</strong>
+              </span>
+              <span>{p.reason}</span>
+              <span className="font-mono text-xs text-text-muted">{p.id}</span>
+              <HandledButton id={p.id} />
+            </li>
+          ))}
+        </ul>
+      )}
+
       <h2>Pending</h2>
       <p className="text-sm">
         The worker&apos;s proposals waiting for your yes or no. Approving a deposit sets that client&apos;s deposit flag. Approving a pass clears
-        their no-shows through that week. The other calls only record your answer. Rejecting changes nothing.
+        their no-shows through that week. The other calls only record your answer. Rejecting changes nothing on the client and moves it to Needs you.
       </p>
       {pending.length === 0 ? (
         <p className="rounded-lg border border-border bg-surface p-3">Nothing is waiting.</p>

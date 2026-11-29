@@ -20,7 +20,7 @@ function pagesUnder(dir: string): string[] {
 }
 
 // The functions that read the database for the status pages.
-const READS = ["searchLogs(", "recentAudit(", "recordsSummary(", "pendingProposals("];
+const READS = ["searchLogs(", "recentAudit(", "recordsSummary(", "pendingProposals(", "needsYou("];
 
 test("there are admin pages to guard", () => {
   assert.ok(pagesUnder("app/admin").length >= 2);
@@ -58,4 +58,14 @@ test("the worker's door has no way to approve or decide anything", () => {
   const door = readFileSync("lib/mcp/door.ts", "utf8");
   assert.ok(!/decide|approve|reject/i.test(door.replace(/\/\/.*$/gm, "")), "no approve or decide code in the door");
   assert.ok(!/registerTool\(\s*"(approve|decide|reject)/.test(door), "no approve ability registered");
+});
+
+test("the decide route sends the confirmation only after the replay and refusal paths have returned", () => {
+  const source = readFileSync("app/api/admin/decide/route.ts", "utf8");
+  const replay = source.indexOf('result.kind === "replay"');
+  const handled = source.indexOf('result.kind === "handled"');
+  const send = source.indexOf("sendDiscordMessage(confirmationMessage");
+  assert.ok(replay >= 0 && handled >= 0 && send >= 0, "the three paths exist");
+  assert.ok(send > replay && send > handled, "the message is sent only for a new decision");
+  assert.equal(source.split("sendDiscordMessage(").length - 1, 1, "exactly one place sends a message");
 });

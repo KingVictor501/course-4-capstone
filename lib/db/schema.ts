@@ -136,6 +136,9 @@ export const proposals = pgTable(
     // Who decided ("builder"), and when. Empty while it's still proposed.
     decidedBy: text("decided_by"),
     decidedAt: timestamp("decided_at", { withTimezone: true }),
+    // When I marked a turned-down proposal "handled" (I dealt with that client myself). A turned-down
+    // proposal with no handledAt is one that still needs me, and shows on the status page.
+    handledAt: timestamp("handled_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   // One proposal per client per week, so running the worker twice can't double up.

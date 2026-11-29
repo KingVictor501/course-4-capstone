@@ -2,6 +2,7 @@
 // WHAT IT'S FOR: the database side of the status page.
 //   searchLogs      log lines, newest first, filtered by level, event, route and time range
 //   pendingProposals the worker's proposals still waiting for my yes or no
+//   needsYou         proposals I rejected and haven't marked handled yet
 //   recentAudit     the newest audit lines: who, what, when, how many rows (never contents)
 //   recordsSummary  how many records carry each mark, how many the worker may read, and the
 //                   planted test record(s) with only an ID, mark, date, status and client code
@@ -9,7 +10,7 @@
 // WHO USES IT: the status page. The filter rules are in lib/status/rules.ts (tested).
 // WHY THE NAME: status page data; ".ts" = no screen code.
 
-import { and, count, desc, eq, gte, ilike, lt, ne, sql, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, gte, ilike, isNull, lt, ne, sql, type SQL } from "drizzle-orm";
 import { getDb } from "../db/client";
 import { appointments, audit, logEntries, proposals } from "../db/schema";
 import { inReview } from "../digest/marks";
@@ -47,6 +48,17 @@ export async function pendingProposals(limit = 50): Promise<PendingRow[]> {
     .from(proposals)
     .where(eq(proposals.status, "proposed"))
     .orderBy(desc(proposals.createdAt))
+    .limit(limit);
+}
+
+// The proposals I turned down and haven't marked handled: the worker's call was rejected, so I
+// have to deal with that client myself. Newest first.
+export async function needsYou(limit = 50): Promise<PendingRow[]> {
+  return getDb()
+    .select({ id: proposals.id, weekStart: proposals.weekStart, clientKey: proposals.clientKey, call: proposals.call, reason: proposals.reason })
+    .from(proposals)
+    .where(and(eq(proposals.status, "turned_down"), isNull(proposals.handledAt)))
+    .orderBy(desc(proposals.decidedAt))
     .limit(limit);
 }
 

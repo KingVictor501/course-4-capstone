@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "068fff78-b3ba-4155-8450-a62119649b23",
+  "prevIds": [
+    "1e068a97-77fd-4c11-8d04-f69258a1fc95"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "proposals",
+        "handled_at"
+      ],
+      "writes": [
+        "s|col|public.proposals.handled_at",
+        "n|col|public.proposals.handled_at",
+        "e|col|public.proposals.handled_at"
+      ],
+      "reads": [
+        "n|tbl|public.proposals",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "proposals",
+        "name": "handled_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}
