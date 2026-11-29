@@ -9,7 +9,7 @@ import type { Metadata } from "next";
 import { unauthorized } from "next/navigation";
 import { isSignedIn } from "@/lib/auth/status-access";
 import { searchLogs } from "@/lib/status/data";
-import { LOG_LEVELS, LOG_RANGES, parseLogFilters } from "@/lib/status/rules";
+import { LOG_LEVELS, LOG_RANGES, logTime, parseLogFilters } from "@/lib/status/rules";
 
 export const metadata: Metadata = { title: "Logs", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -72,7 +72,7 @@ export default async function LogsPage({ searchParams }: { searchParams: Promise
       </form>
 
       <p className="text-sm">
-        {rows.length === 200 ? "Newest 200 lines" : `${rows.length} ${rows.length === 1 ? "line" : "lines"}`} · newest first. Logs are kept 14 days.
+        {rows.length === 200 ? "Newest 200 lines" : `${rows.length} ${rows.length === 1 ? "line" : "lines"}`} · newest first, in shop time (Eastern). Logs are kept 14 days.
       </p>
 
       {rows.length === 0 ? (
@@ -83,7 +83,7 @@ export default async function LogsPage({ searchParams }: { searchParams: Promise
             <li key={r.id} className="rounded border border-border bg-bg">
               <details>
                 <summary className="flex cursor-pointer flex-wrap gap-x-3 gap-y-1 px-3 py-2 text-sm">
-                  <span className="font-mono text-xs text-text-muted">{new Date(r.ts).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" })}</span>
+                  <span className="font-mono text-xs text-text-muted">{logTime(r.ts)}</span>
                   <span className={`w-12 uppercase ${LEVEL_STYLE[r.level] ?? ""}`}>{r.level}</span>
                   <span className="font-mono text-text">{r.event}</span>
                   {r.route && <span className="font-mono text-text-muted">{r.route}</span>}

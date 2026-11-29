@@ -5,7 +5,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { auditDay, auditTime, formatAuditLine, parseLogFilters } from "./rules";
+import { auditDay, auditTime, formatAuditLine, logTime, parseLogFilters } from "./rules";
 
 test("log filters are read safely from the URL", () => {
   const f = parseLogFilters({ level: "error", event: " request_failed ", route: "/api/mcp", range: "7d" });
@@ -33,4 +33,11 @@ test("an audit line reads like '18:15:08 worker read-week 61 rows', in shop time
 test("midnight shows as 00:xx, not 24:xx, and summer time uses UTC-4", () => {
   assert.equal(auditTime("2026-11-29T05:05:00.000Z"), "00:05:00");
   assert.equal(auditTime("2026-07-04T17:00:00.000Z"), "13:00:00");
+});
+
+test("a log line's time is shown in shop time, not UTC", () => {
+  // 17:09:12 UTC on 29 Nov is 12:09:12 p.m. in New York (EST, UTC-5).
+  assert.equal(logTime("2026-11-29T17:09:12.000Z"), "Nov 29, 12:09:12 PM");
+  // In summer the shop is UTC-4.
+  assert.equal(logTime("2026-07-04T17:00:00.000Z"), "Jul 4, 1:00:00 PM");
 });

@@ -58,6 +58,12 @@ export function auditDay(ts: string): string {
   return new Intl.DateTimeFormat("en-US", { timeZone: SHOP_TIME_ZONE, month: "short", day: "numeric" }).format(new Date(ts));
 }
 
+// "Nov 29, 12:09:12 PM": a log line's day and time in shop time, the way the log viewer shows it.
+// (The stored log lines stay in UTC; only the way the page shows them changes.)
+export function logTime(ts: string): string {
+  return new Intl.DateTimeFormat("en-US", { timeZone: SHOP_TIME_ZONE, month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" }).format(new Date(ts));
+}
+
 // "18:15:08 worker read-week 61 rows". Row counts only appear when there is one ("1 row", "61 rows").
 export function formatAuditLine(line: AuditLine): string {
   const rows = line.rows === null ? "" : ` ${line.rows} ${line.rows === 1 ? "row" : "rows"}`;
