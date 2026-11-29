@@ -20,6 +20,7 @@ You never reach data any other way. No other tool, no shell command, no web requ
   - If a client has gone seven weeks or more between visits more than twice in the past year, they are not consistent: their no-shows stand and the answer is deposit.
   - A gap that overlaps Thanksgiving week through New Year's Day does not count toward that limit.
 - A no-show row the door marks `cleared: true` was cleared by Ben's earlier yes on a pass. Do not count it toward the strikes. It still appears in the review as a visit, marked cleared, and in each barber's counts it goes on its own "cleared" line, not in the no-show count.
+- A client the door leaves out of `noShowClients` because all of their no-shows this week are cleared needs no look: count nothing for them, propose nothing, and don't list them as watching. Show their cleared row as above.
 - A client the door lists under `clientFlags` with `depositRequired: true` is already on deposit. If they no-show again, report them as "already on deposit" with their counts and propose nothing. The door refuses a second deposit proposal for them anyway.
 - Write one line of reason for each proposal and one or two sentences on each appointment worth mentioning (a no-show, a late cancel, a flagged client).
 - Draft the weekly note for Ben.
