@@ -10,10 +10,10 @@
 // WHO USES IT: the status page. The filter rules are in lib/status/rules.ts (tested).
 // WHY THE NAME: status page data; ".ts" = no screen code.
 
-import { and, count, desc, eq, gte, ilike, isNull, lt, ne, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, ilike, inArray, isNull, lt, ne, sql, type SQL } from "drizzle-orm";
 import { getDb } from "../db/client";
-import { appointments, audit, logEntries, proposals } from "../db/schema";
-import { inReview } from "../digest/marks";
+import { appointments, audit, clientFlags, logEntries, proposals } from "../db/schema";
+import { inReview, REVIEW_MARKS } from "../digest/marks";
 import { SHOP_TIME_ZONE } from "../digest/rules";
 import type { AuditLine, LogFilters } from "./rules";
 
@@ -49,6 +49,20 @@ export async function pendingProposals(limit = 50): Promise<PendingRow[]> {
     .where(eq(proposals.status, "proposed"))
     .orderBy(desc(proposals.createdAt))
     .limit(limit);
+}
+
+// One client's flags, as the Client flags section shows them: the code, deposit on or off, and the
+// date their no-shows are cleared through (or null).
+export type FlagLine = { clientKey: string; depositRequired: boolean; noShowsClearedThrough: string | null };
+
+// Every client that has a flag set (a deposit, or a cleared-through date), by client code. Only
+// records marked sample or recipient, the same ones the worker can see.
+export async function clientFlagsList(): Promise<FlagLine[]> {
+  return getDb()
+    .select({ clientKey: clientFlags.clientKey, depositRequired: clientFlags.depositRequired, noShowsClearedThrough: clientFlags.noShowsClearedThrough })
+    .from(clientFlags)
+    .where(inArray(clientFlags.mark, [...REVIEW_MARKS]))
+    .orderBy(asc(clientFlags.clientKey));
 }
 
 // The proposals I turned down and haven't marked handled: the worker's call was rejected, so I

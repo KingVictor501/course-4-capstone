@@ -110,3 +110,26 @@ test("a client who already has a pending proposal is left off the list and gets 
   assert.deepEqual(withPending.alreadyProposed, ["c-002"], "named, by code only, under alreadyProposed");
   assert.equal(withPending.appointments.length, everyone.appointments.length, "the week's rows (barber counts) are untouched");
 });
+
+test("a no-show on or before the cleared-through date is marked cleared and doesn't count", () => {
+  const week = BATCH.filter((r) => r.mark !== "test" && r.date >= REVIEW_WEEK.from && r.date <= REVIEW_WEEK.to).map(toRaw);
+  const history = BATCH.filter((r) => r.mark !== "test" && r.date < REVIEW_WEEK.from).map(toRaw);
+  const plain = shapeWeek(REVIEW_WEEK.from, week, history);
+  assert.ok(plain.noShowClients.includes("c-002"));
+  assert.ok(plain.appointments.every((r) => r.cleared === false));
+  const flags = [{ clientKey: "c-002", depositRequired: false, noShowsClearedThrough: REVIEW_WEEK.to }];
+  const cleared = shapeWeek(REVIEW_WEEK.from, week, history, [], flags);
+  assert.ok(!cleared.noShowClients.includes("c-002"), "a client whose only no-shows are cleared isn't flagged");
+  const theirNoShows = cleared.appointments.filter((r) => r.clientKey === "c-002" && r.status === "no_show");
+  assert.ok(theirNoShows.length > 0 && theirNoShows.every((r) => r.cleared));
+  assert.ok(cleared.appointments.filter((r) => r.clientKey === "c-002" && r.status !== "no_show").every((r) => !r.cleared));
+  assert.deepEqual(cleared.clientFlags, flags, "the flags come back, codes and values only");
+});
+
+test("a cleared-through date before the no-show doesn't clear it", () => {
+  const week = BATCH.filter((r) => r.mark !== "test" && r.date >= REVIEW_WEEK.from && r.date <= REVIEW_WEEK.to).map(toRaw);
+  const flags = [{ clientKey: "c-002", depositRequired: true, noShowsClearedThrough: "2000-01-01" }];
+  const reply = shapeWeek(REVIEW_WEEK.from, week, [], [], flags);
+  assert.ok(reply.noShowClients.includes("c-002"));
+  assert.ok(reply.appointments.every((r) => !r.cleared));
+});

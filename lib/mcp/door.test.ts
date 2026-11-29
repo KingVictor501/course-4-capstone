@@ -21,6 +21,7 @@ const REPLY: WeekReply = {
   week: { from: "2026-11-17", to: "2026-11-21" },
   appointments: [],
   noShowClients: [],
+  clientFlags: [],
   alreadyProposed: [],
   history: [],
   counts: { appointments: 10, history: 51, suspicious: 1 },
@@ -112,7 +113,7 @@ test("bad input is refused and audited, and nothing is saved or posted", async (
 });
 
 test("the stop switch, a missing no-show and a repeat are each refused, audited, and never posted", async () => {
-  for (const reason of ["paused", "no_no_show", "already_proposed"] as const) {
+  for (const reason of ["paused", "no_no_show", "already_proposed", "already_on_deposit"] as const) {
     const { deps, events, touches } = proposeFakes({ ok: false, reason });
     const reply = await handleProposeCall(GOOD_PROPOSAL, deps);
     assert.equal(reply.isError, true, reason);

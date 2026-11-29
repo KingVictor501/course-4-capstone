@@ -18,7 +18,7 @@ import { unauthorized } from "next/navigation";
 import DecideButtons from "@/components/DecideButtons";
 import HandledButton from "@/components/HandledButton";
 import { isSignedIn } from "@/lib/auth/status-access";
-import { needsYou, pendingProposals, recentAudit, recordsSummary } from "@/lib/status/data";
+import { clientFlagsList, needsYou, pendingProposals, recentAudit, recordsSummary } from "@/lib/status/data";
 import { auditDay, formatAuditLine } from "@/lib/status/rules";
 
 export const metadata: Metadata = { title: "Status", robots: { index: false, follow: false } };
@@ -28,7 +28,7 @@ export default async function StatusPage() {
   // The sign-in check comes first. Nothing below runs, and nothing is read, without it.
   if (!(await isSignedIn())) unauthorized();
 
-  const [rejected, pending, lines, records] = await Promise.all([needsYou(), pendingProposals(), recentAudit(), recordsSummary()]);
+  const [rejected, pending, lines, records, flags] = await Promise.all([needsYou(), pendingProposals(), recentAudit(), recordsSummary(), clientFlagsList()]);
 
   return (
     <main className="!max-w-4xl">
@@ -73,6 +73,25 @@ export default async function StatusPage() {
               <span>{p.reason}</span>
               <span className="font-mono text-xs text-text-muted">{p.id}</span>
               <DecideButtons id={p.id} />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <h2>Client flags</h2>
+      <p className="text-sm">
+        What your yes answers have set. A client on deposit is skipped by the worker&apos;s deposit proposals. No-shows on or before a
+        cleared-through date no longer count toward the three strikes.
+      </p>
+      {flags.length === 0 ? (
+        <p className="rounded-lg border border-border bg-surface p-3">No client has a flag yet.</p>
+      ) : (
+        <ul className="!list-none !p-0 grid gap-1">
+          {flags.map((f) => (
+            <li key={f.clientKey} className="flex gap-3 rounded border border-border bg-bg px-3 py-2 text-sm">
+              <span className="font-mono">{f.clientKey}</span>
+              <span>deposit: {f.depositRequired ? "on" : "off"}</span>
+              <span>no-shows cleared through: {f.noShowsClearedThrough ?? "none"}</span>
             </li>
           ))}
         </ul>

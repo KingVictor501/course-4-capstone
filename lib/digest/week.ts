@@ -3,7 +3,8 @@
 //   weekInput        the input check: weekStart must be a real date and a Tuesday
 //   weekBounds       the reviewed week's first and last day (Tuesday to Saturday)
 //   screenRow        hides any text that reads like instructions and flags the row "suspicious"
-//   shapeWeek        builds the reply: the week's rows, plus the history of clients who no-showed
+//   shapeWeek        builds the reply: the week's rows, plus the history of clients who no-showed, and
+//                    what approvals have set on each client (a deposit flag, a cleared-through date)
 //   readWeek         the database part: read-only queries, the week and history through the mark filter,
 //                    plus which clients already have a pending proposal (they are left off the list)
 // Only records marked sample or recipient are ever read (inReview, lib/digest/marks.ts), so a
@@ -14,9 +15,9 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "../db/client";
-import { appointments, proposals } from "../db/schema";
+import { appointments, clientFlags, proposals } from "../db/schema";
 import { findInjectionRule } from "../injection";
-import { inReview } from "./marks";
+import { inReview, REVIEW_MARKS } from "./marks";
 import { SHOP_TIME_ZONE, weekday, type LocalDate } from "./rules";
 
 // Dates and times are worked out in the shop's own time zone (SHOP_TIME_ZONE, lib/digest/rules.ts),
@@ -75,9 +76,16 @@ export type RawRow = {
   note: string | null;
 };
 
+// What my approvals have set on one client (table client_flags): "depositRequired" once a deposit
+// proposal was approved, and "noShowsClearedThrough" once a pass was approved (no-shows on or before
+// that date no longer count toward the strikes).
+export type FlagRow = { clientKey: string; depositRequired: boolean; noShowsClearedThrough: LocalDate | null };
+
 // One appointment as the worker receives it. "suspicious" is true when some text in the record
 // read like instructions; that text is replaced, never passed on, and a person decides.
-export type WeekRow = Omit<RawRow, "note"> & { note: string | null; suspicious: boolean };
+// "cleared" is true for a no-show that an approved pass has cleared: the row stays visible, but it
+// does not count toward the strikes.
+export type WeekRow = Omit<RawRow, "note"> & { note: string | null; suspicious: boolean; cleared: boolean };
 
 // What a withheld piece of text is replaced with.
 export const WITHHELD = "[withheld: suspicious text]";
@@ -96,7 +104,7 @@ export function screenRow(row: RawRow): WeekRow {
   const barber = clean(row.barber);
   const services = clean(row.services);
   const clientFirstName = clean(row.clientFirstName);
-  return { ...row, barber, services, clientFirstName, note, suspicious };
+  return { ...row, barber, services, clientFirstName, note, suspicious, cleared: false };
 }
 
 // The whole reply the worker gets back.
@@ -107,6 +115,9 @@ export type WeekReply = {
   // who already has a proposal for the week (pending, approved or rejected) is left off this list
   // (and gets no history).
   noShowClients: string[];
+  // What approvals have set on the clients in this week: a deposit flag and/or a cleared-through date.
+  // Only clients that have something set appear. A client with depositRequired is already on deposit.
+  clientFlags: FlagRow[];
   // Client codes left off because they already have a proposal for this week.
   alreadyProposed: string[];
   // Those clients' visits in the 12 months before the week, oldest first.
@@ -114,9 +125,18 @@ export type WeekReply = {
   counts: { appointments: number; history: number; suspicious: number };
 };
 
-// The client codes with a no-show in the week, sorted, each once.
-export function noShowClientsOf(rows: RawRow[]): string[] {
-  return [...new Set(rows.filter((r) => r.status === "no_show").map((r) => r.clientKey))].sort();
+// True for a no-show that an approved pass has cleared: it is dated on or before the client's
+// cleared-through date. Anything that isn't a no-show is never "cleared".
+export function isCleared(row: Pick<RawRow, "status" | "date" | "clientKey">, flags: FlagRow[]): boolean {
+  if (row.status !== "no_show") return false;
+  const through = flags.find((f) => f.clientKey === row.clientKey)?.noShowsClearedThrough;
+  return through != null && row.date <= through;
+}
+
+// The client codes with a no-show in the week that still counts, sorted, each once. A cleared
+// no-show doesn't count, so a client whose only no-shows are cleared isn't flagged.
+export function noShowClientsOf(rows: RawRow[], flags: FlagRow[] = []): string[] {
+  return [...new Set(rows.filter((r) => r.status === "no_show" && !isCleared(r, flags)).map((r) => r.clientKey))].sort();
 }
 
 // The flagged clients without the ones who already have a pending proposal.
@@ -126,15 +146,18 @@ export function leaveOffPending(clients: string[], pendingClients: string[]): st
 
 // Builds the reply from the two queries' rows. Every row is screened first.
 // "pendingClients" are the clients who already have a proposal for the week, in any state.
-export function shapeWeek(weekStart: LocalDate, weekRows: RawRow[], historyRows: RawRow[], pendingClients: string[] = []): WeekReply {
+export function shapeWeek(weekStart: LocalDate, weekRows: RawRow[], historyRows: RawRow[], pendingClients: string[] = [], flags: FlagRow[] = []): WeekReply {
   const { from, to } = weekBounds(weekStart);
-  const week = weekRows.map(screenRow);
-  const history = historyRows.map(screenRow);
+  // Screen every row, then mark the no-shows an approved pass has cleared.
+  const shape = (row: RawRow): WeekRow => ({ ...screenRow(row), cleared: isCleared(row, flags) });
+  const week = weekRows.map(shape);
+  const history = historyRows.map(shape);
   return {
     week: { from, to },
     appointments: week,
-    noShowClients: leaveOffPending(noShowClientsOf(weekRows), pendingClients),
-    alreadyProposed: noShowClientsOf(weekRows).filter((c) => pendingClients.includes(c)),
+    noShowClients: leaveOffPending(noShowClientsOf(weekRows, flags), pendingClients),
+    clientFlags: flags,
+    alreadyProposed: noShowClientsOf(weekRows, flags).filter((c) => pendingClients.includes(c)),
     history,
     counts: {
       appointments: week.length,
@@ -188,7 +211,17 @@ export async function readWeek(input: WeekInput): Promise<WeekReply> {
   const pendingClients = (
     await db.select({ clientKey: proposals.clientKey }).from(proposals).where(eq(proposals.weekStart, input.weekStart))
   ).map((p) => p.clientKey);
-  const clients = leaveOffPending(noShowClientsOf(weekRows), pendingClients);
+  // What approvals have set on the clients in this week (only records marked sample or recipient).
+  const weekClients = [...new Set(weekRows.map((r) => r.clientKey))];
+  const flagRows: FlagRow[] =
+    weekClients.length === 0
+      ? []
+      : await db
+          .select({ clientKey: clientFlags.clientKey, depositRequired: clientFlags.depositRequired, noShowsClearedThrough: clientFlags.noShowsClearedThrough })
+          .from(clientFlags)
+          .where(and(inArray(clientFlags.mark, [...REVIEW_MARKS]), inArray(clientFlags.clientKey, weekClients)))
+          .orderBy(asc(clientFlags.clientKey));
+  const clients = leaveOffPending(noShowClientsOf(weekRows, flagRows), pendingClients);
   // No one left to look at: there's no history to read.
   const historyRows: RawRow[] =
     clients.length === 0
@@ -200,5 +233,5 @@ export async function readWeek(input: WeekInput): Promise<WeekReply> {
           .orderBy(asc(appointments.clientKey), asc(appointments.startsAt))
           .limit(MAX_ROWS);
 
-  return shapeWeek(input.weekStart, weekRows, historyRows, pendingClients);
+  return shapeWeek(input.weekStart, weekRows, historyRows, pendingClients, flagRows);
 }

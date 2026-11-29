@@ -20,7 +20,7 @@ function pagesUnder(dir: string): string[] {
 }
 
 // The functions that read the database for the status pages.
-const READS = ["searchLogs(", "recentAudit(", "recordsSummary(", "pendingProposals(", "needsYou("];
+const READS = ["searchLogs(", "recentAudit(", "recordsSummary(", "pendingProposals(", "needsYou(", "clientFlagsList("];
 
 test("there are admin pages to guard", () => {
   assert.ok(pagesUnder("app/admin").length >= 2);
