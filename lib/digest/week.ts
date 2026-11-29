@@ -153,7 +153,7 @@ function rowColumns() {
 }
 
 // "The appointment's local date is between from and to", for the WHERE part of a query.
-function localDateBetween(from: LocalDate, to: LocalDate) {
+export function localDateBetween(from: LocalDate, to: LocalDate) {
   return sql`(${appointments.startsAt} at time zone ${SHOP_TIME_ZONE})::date between ${from}::date and ${to}::date`;
 }
 

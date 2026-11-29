@@ -1,9 +1,13 @@
 // lib/mcp/door.ts
 // WHAT IT'S FOR: the door's MCP server: the list of abilities a caller with the right key may
-// use. It has exactly ONE, and it only reads (and every call leaves one audit line, lib/audit.ts):
-//   read_week   one week of Fade Factory's appointments (Tuesday to Saturday), plus the past
-//               12 months of visits for each client who no-showed that week
-// Nothing that changes data will ever be added here without an approval step in front of it.
+// use. It has exactly TWO, and every call leaves one audit line (lib/audit.ts):
+//   read_week      only reads: one week of Fade Factory's appointments (Tuesday to Saturday), plus
+//                  the past 12 months of visits for each client who no-showed that week
+//   propose_call   saves ONE proposal (status "proposed") for one client and week, then posts an
+//                  approval message to Discord. It changes nothing else: it never writes a deposit
+//                  flag, never clears a no-show, never touches an appointment.
+// There is no apply or approve ability here, and there never will be: approving happens outside
+// the door, by me, the builder.
 // WHO USES IT: app/api/mcp/route.ts, after the key, host and origin checks have passed.
 // WHY THE NAME: the app's one door for workers; ".ts" = no screen code.
 
@@ -11,6 +15,9 @@
 import { createMcpHandler, McpServer, type McpHttpHandler } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { recordTouch, type Touch } from "../audit";
+import { sendDiscordMessage } from "../discord";
+import { approvalMessage, proposalInput, statusLink, type ProposalInput } from "../digest/proposal";
+import { saveProposal, type SaveResult } from "../digest/proposal-save";
 import { readWeek, weekInput, type WeekInput, type WeekReply } from "../digest/week";
 import { log } from "../logger";
 import { errorReply, textReply, type ToolReply } from "./tools";
@@ -56,7 +63,68 @@ export async function handleReadWeek(
   }
 }
 
-// Builds a fresh server with its one ability. The MCP docs ask for a fresh server per request.
+// What the MCP toolkit checks for propose_call before it runs: just "short pieces of text". The
+// real check (a real Tuesday, a call from the list, a plain reason) runs inside handleProposeCall,
+// so a refused proposal can be audited.
+const proposeShape = z.object({
+  weekStart: z.string().max(64).describe("The Tuesday that starts the week, as YYYY-MM-DD, e.g. 2026-11-17."),
+  clientKey: z.string().max(64).describe("The client code, e.g. c-002."),
+  call: z.string().max(32).describe("One of: deposit, pass, close_call, suspicious, mismatch."),
+  reason: z.string().max(500).describe("One short line built from counts and dates only. Never quote a record."),
+});
+
+// The parts handleProposeCall needs from outside, so tests can swap in fakes (no database, no Discord).
+export type ProposeDeps = {
+  saveProposal: (input: ProposalInput) => Promise<SaveResult>;
+  recordTouch: (touch: Touch) => Promise<void>;
+  sendMessage: (text: string) => Promise<boolean>;
+  appUrl: () => string | undefined;
+};
+
+// Runs one propose_call from start to finish and leaves exactly one audit line:
+//   propose           saved (recordId = the new proposal)
+//   propose-refused   bad input, the stop switch is on, no such no-show, or already proposed
+//   propose-failed    the database couldn't be written
+// After it's saved, one approval message goes to Discord. If that fails the proposal stays saved
+// and the reply says the message wasn't sent.
+export async function handleProposeCall(
+  input: { weekStart: string; clientKey: string; call: string; reason: string },
+  deps: ProposeDeps = { saveProposal, recordTouch, sendMessage: sendDiscordMessage, appUrl: () => process.env.APP_URL },
+): Promise<ToolReply> {
+  const parsed = proposalInput.safeParse(input);
+  if (!parsed.success) {
+    await deps.recordTouch({ actor: "worker", action: "propose-refused" });
+    // The messages are written in lib/digest/proposal.ts and never repeat what was sent.
+    return errorReply(parsed.error.issues.map((issue) => issue.message).join(" "));
+  }
+  let saved: SaveResult;
+  try {
+    saved = await deps.saveProposal(parsed.data);
+  } catch (error) {
+    // Only the KIND of error, never its message (a failed query's message carries its values).
+    log.error("propose_call_failed", { kind: error instanceof Error ? error.name : "unknown" });
+    await deps.recordTouch({ actor: "worker", action: "propose-failed" });
+    return errorReply("The proposal couldn't be saved right now. Nothing was changed. Try again in a minute.");
+  }
+  if (!saved.ok) {
+    await deps.recordTouch({ actor: "worker", action: "propose-refused" });
+    const why = {
+      paused: "The worker is paused (the stop switch is on). Nothing was saved.",
+      no_no_show: "No no-show for that client in that week was found, so nothing was saved.",
+      already_proposed: "That client already has a proposal for that week. Nothing was changed.",
+    } as const;
+    return errorReply(why[saved.reason]);
+  }
+  // Saved. The log names the proposal and the proposed change only: never the reason or any record text.
+  await deps.recordTouch({ actor: "worker", action: "propose", recordId: saved.id, rows: 1 });
+  log.info("proposal_saved", { proposalId: saved.id, clientKey: parsed.data.clientKey, call: parsed.data.call });
+  const link = statusLink(deps.appUrl());
+  if (!link) log.warn("app_url_unusable", {});
+  const sent = await deps.sendMessage(approvalMessage(parsed.data, link));
+  return textReply(JSON.stringify({ saved: true, proposalId: saved.id, status: "proposed", approvalMessage: sent ? "sent" : "not sent" }));
+}
+
+// Builds a fresh server with its abilities. The MCP docs ask for a fresh server per request.
 export function buildDoorServer(): McpServer {
   const server = new McpServer({ name: "door", version: "1.0.0" });
 
@@ -76,6 +144,23 @@ export function buildDoorServer(): McpServer {
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     (input) => handleReadWeek(input),
+  );
+
+  server.registerTool(
+    "propose_call",
+    {
+      title: "Propose a call for one flagged client",
+      description:
+        "Saves ONE proposal (status: proposed) for one client and week, then posts an approval message to the builder on Discord. " +
+        "It changes nothing else: it never writes a deposit flag, never clears a no-show, and never edits an appointment. " +
+        "A proposal waits for the builder's yes, which happens outside this door. " +
+        "Only a client with a no-show that week in a record marked sample or recipient can be proposed, and only while the worker is switched on. " +
+        "The reason is one short line built from counts and dates only: never quote a note or any record text.",
+      inputSchema: proposeShape,
+      // Not read-only (it saves a row), not destructive (it never changes or deletes anything), and it talks to Discord.
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    },
+    (input) => handleProposeCall(input),
   );
 
   return server;
