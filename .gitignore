@@ -23,3 +23,6 @@ next-env.d.ts
 .DS_Store
 .vscode/
 npm-debug.log*
+
+# Approval sort draft, kept out of git for the time being
+docs/approval-sort.md
