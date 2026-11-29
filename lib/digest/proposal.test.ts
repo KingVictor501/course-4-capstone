@@ -6,7 +6,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { appOrigin, approvalMessage, proposalInput, statusLink } from "./proposal";
+import { appOrigin, approvalMessage, proposalId, proposalInput, statusLink } from "./proposal";
 
 const GOOD = { weekStart: "2026-11-17", clientKey: "c-002", call: "deposit", reason: "3 no-shows in 12 months, 4 gaps of 7+ weeks, none over the holidays" };
 
@@ -64,4 +64,14 @@ test("the approval message holds the week, client code, call and link, and no re
   assert.ok(!message.includes("no-shows in 12 months"), "the reason is not posted");
   assert.ok(!/key|token|bearer/i.test(message.replace("Status page", "")), "no key or token");
   assert.ok(approvalMessage(proposalInput.parse(GOOD), null).includes("Nothing is written until you approve"), "still posts without a link");
+});
+
+test("the same suggestion always gets the same ID, and any difference gives a different one", () => {
+  const base = { weekStart: "2026-11-17", clientKey: "c-002", call: "deposit" } as const;
+  const id = proposalId(base);
+  assert.equal(proposalId({ ...base }), id, "same input, same ID");
+  assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/, "a real version 5 UUID");
+  assert.notEqual(proposalId({ ...base, call: "pass" }), id, "another call");
+  assert.notEqual(proposalId({ ...base, clientKey: "c-001" }), id, "another client");
+  assert.notEqual(proposalId({ ...base, weekStart: "2026-11-24" }), id, "another week");
 });

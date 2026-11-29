@@ -21,6 +21,7 @@ const REPLY: WeekReply = {
   week: { from: "2026-11-17", to: "2026-11-21" },
   appointments: [],
   noShowClients: [],
+  alreadyProposed: [],
   history: [],
   counts: { appointments: 10, history: 51, suspicious: 1 },
 };
@@ -128,4 +129,37 @@ test("a database failure leaves one audit line and a plain reply with no details
   assert.equal(reply.content[0].text.includes("neondb_owner"), false);
   assert.deepEqual(events, ["save", "audit"]);
   assert.deepEqual(touches, [{ actor: "worker", action: "propose-failed" }]);
+});
+
+test("the very same proposal again adds nothing, sends no message, and is audited as a duplicate", async () => {
+  const { deps, events, touches, messages } = proposeFakes({ ok: false, reason: "duplicate", id: PROPOSAL_ID });
+  const reply = await handleProposeCall(GOOD_PROPOSAL, deps);
+  assert.equal(reply.isError, undefined, "a repeat is not an error");
+  assert.deepEqual(events, ["save", "audit"], "no Discord post");
+  assert.equal(messages.length, 0);
+  assert.deepEqual(touches, [{ actor: "worker", action: "propose-duplicate", recordId: PROPOSAL_ID, rows: 0 }]);
+  const body = JSON.parse(reply.content[0].text);
+  assert.equal(body.saved, false);
+  assert.equal(body.duplicate, true);
+});
+
+test("two identical proposals at the same moment: one saves and posts, the other is a duplicate", async () => {
+  // A stand-in database that, like the real one, lets only the first insert win.
+  let taken = false;
+  const events: string[] = [];
+  const touches: Touch[] = [];
+  const deps: ProposeDeps = {
+    saveProposal: async () => {
+      await Promise.resolve();
+      if (taken) return { ok: false, reason: "duplicate", id: PROPOSAL_ID };
+      taken = true;
+      return { ok: true, id: PROPOSAL_ID };
+    },
+    recordTouch: async (t) => void touches.push(t),
+    sendMessage: async () => (events.push("discord"), true),
+    appUrl: () => "https://course-4-capstone.vercel.app",
+  };
+  await Promise.all([handleProposeCall(GOOD_PROPOSAL, deps), handleProposeCall(GOOD_PROPOSAL, deps)]);
+  assert.deepEqual(events, ["discord"], "exactly one message");
+  assert.deepEqual(touches.map((t) => t.action).sort(), ["propose", "propose-duplicate"]);
 });

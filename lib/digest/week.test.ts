@@ -98,3 +98,15 @@ test("a week with no appointments comes back empty, with no history", () => {
   const reply = shapeWeek("2026-12-01", week, history);
   assert.deepEqual(reply.counts, { appointments: 0, history: 0, suspicious: 0 });
 });
+
+test("a client who already has a pending proposal is left off the list and gets no history call", () => {
+  const week = BATCH.filter((r) => r.mark !== "test" && r.date >= REVIEW_WEEK.from && r.date <= REVIEW_WEEK.to).map(toRaw);
+  const history = BATCH.filter((r) => r.mark !== "test" && r.date < REVIEW_WEEK.from).map(toRaw);
+  const everyone = shapeWeek(REVIEW_WEEK.from, week, history);
+  assert.ok(everyone.noShowClients.includes("c-002"));
+  assert.deepEqual(everyone.alreadyProposed, []);
+  const withPending = shapeWeek(REVIEW_WEEK.from, week, history, ["c-002"]);
+  assert.ok(!withPending.noShowClients.includes("c-002"), "left off the list");
+  assert.deepEqual(withPending.alreadyProposed, ["c-002"], "named, by code only, under alreadyProposed");
+  assert.equal(withPending.appointments.length, everyone.appointments.length, "the week's rows (barber counts) are untouched");
+});

@@ -2,6 +2,8 @@
 // WHAT IT'S FOR: the rules for the door's second ability, propose_call, with no database:
 //   proposalInput    the input check: a real Tuesday, a client code, a call from the fixed list,
 //                    and a short reason made of plain words and numbers
+//   proposalId       the proposal's ID, worked out from the week, the client and the call, so the same
+//                    suggestion always gets the same ID
 //   appOrigin        turns the APP_URL setting into a safe web address (or nothing)
 //   statusLink       the link to the status page. It is the address plus /admin/status and nothing
 //                    else, so no key, token or record can ever ride in it
@@ -9,6 +11,7 @@
 // WHO USES IT: lib/mcp/door.ts (propose_call), and lib/digest/proposal.test.ts.
 // WHY THE NAME: a "proposal" is the worker's suggestion for one client; ".ts" = no screen code.
 
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import { proposalCall } from "../db/schema";
 import { findInjectionRule } from "../injection";
@@ -38,6 +41,18 @@ export const proposalInput = z.object({
 });
 
 export type ProposalInput = z.infer<typeof proposalInput>;
+
+// The proposal's ID, worked out (never random) from the week, the client code and the call, as a
+// version 5 UUID (a standard way to turn a name into the same ID every time). The same suggestion
+// always gets the same ID, so a repeat can be recognised and ignored, even if two arrive at once.
+const ID_NAMESPACE = "course-4-capstone/proposals";
+export function proposalId(proposal: Pick<ProposalInput, "weekStart" | "clientKey" | "call">): string {
+  const hash = createHash("sha1").update(`${ID_NAMESPACE}|${proposal.weekStart}|${proposal.clientKey}|${proposal.call}`).digest();
+  hash[6] = (hash[6] & 0x0f) | 0x50; // version 5
+  hash[8] = (hash[8] & 0x3f) | 0x80; // the standard variant
+  const hex = hash.subarray(0, 16).toString("hex");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
+}
 
 // Turns the APP_URL setting into the site's address (like https://course-4-capstone.vercel.app),
 // or null when it's missing or unsafe. Only https is accepted (plain http only for my own

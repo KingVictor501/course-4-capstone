@@ -4,16 +4,17 @@
 //   weekBounds       the reviewed week's first and last day (Tuesday to Saturday)
 //   screenRow        hides any text that reads like instructions and flags the row "suspicious"
 //   shapeWeek        builds the reply: the week's rows, plus the history of clients who no-showed
-//   readWeek         the database part: two read-only queries, both through the mark filter
+//   readWeek         the database part: read-only queries, the week and history through the mark filter,
+//                    plus which clients already have a pending proposal (they are left off the list)
 // Only records marked sample or recipient are ever read (inReview, lib/digest/marks.ts), so a
 // test record can never come back. Nothing here writes, updates or deletes anything.
 // WHO USES IT: lib/mcp/door.ts (the read_week ability), and lib/digest/week.test.ts.
 // WHY THE NAME: it reads one "week"; ".ts" = no screen code.
 
-import { and, asc, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "../db/client";
-import { appointments } from "../db/schema";
+import { appointments, proposals } from "../db/schema";
 import { findInjectionRule } from "../injection";
 import { inReview } from "./marks";
 import { SHOP_TIME_ZONE, weekday, type LocalDate } from "./rules";
@@ -102,8 +103,11 @@ export function screenRow(row: RawRow): WeekRow {
 export type WeekReply = {
   week: { from: LocalDate; to: LocalDate };
   appointments: WeekRow[];
-  // The clients who no-showed this week, so the worker knows whose history is attached.
+  // The clients who no-showed this week, so the worker knows whose history is attached. A client
+  // who already has a pending proposal for the week is left off this list (and gets no history).
   noShowClients: string[];
+  // Client codes left off because they already have a pending proposal for this week.
+  alreadyProposed: string[];
   // Those clients' visits in the 12 months before the week, oldest first.
   history: WeekRow[];
   counts: { appointments: number; history: number; suspicious: number };
@@ -114,15 +118,22 @@ export function noShowClientsOf(rows: RawRow[]): string[] {
   return [...new Set(rows.filter((r) => r.status === "no_show").map((r) => r.clientKey))].sort();
 }
 
+// The flagged clients without the ones who already have a pending proposal.
+export function leaveOffPending(clients: string[], pendingClients: string[]): string[] {
+  return clients.filter((c) => !pendingClients.includes(c));
+}
+
 // Builds the reply from the two queries' rows. Every row is screened first.
-export function shapeWeek(weekStart: LocalDate, weekRows: RawRow[], historyRows: RawRow[]): WeekReply {
+// "pendingClients" are the clients who already have a pending proposal for the week.
+export function shapeWeek(weekStart: LocalDate, weekRows: RawRow[], historyRows: RawRow[], pendingClients: string[] = []): WeekReply {
   const { from, to } = weekBounds(weekStart);
   const week = weekRows.map(screenRow);
   const history = historyRows.map(screenRow);
   return {
     week: { from, to },
     appointments: week,
-    noShowClients: noShowClientsOf(weekRows),
+    noShowClients: leaveOffPending(noShowClientsOf(weekRows), pendingClients),
+    alreadyProposed: noShowClientsOf(weekRows).filter((c) => pendingClients.includes(c)),
     history,
     counts: {
       appointments: week.length,
@@ -170,8 +181,13 @@ export async function readWeek(input: WeekInput): Promise<WeekReply> {
     .orderBy(asc(appointments.startsAt))
     .limit(MAX_ROWS);
 
-  const clients = noShowClientsOf(weekRows);
-  // No one no-showed: there's no history to read.
+  // Clients who already have a pending proposal for this week are left off the worker's list, and
+  // their history isn't read, so the worker never proposes the same client twice.
+  const pendingClients = (
+    await db.select({ clientKey: proposals.clientKey }).from(proposals).where(and(eq(proposals.weekStart, input.weekStart), eq(proposals.status, "proposed")))
+  ).map((p) => p.clientKey);
+  const clients = leaveOffPending(noShowClientsOf(weekRows), pendingClients);
+  // No one left to look at: there's no history to read.
   const historyRows: RawRow[] =
     clients.length === 0
       ? []
@@ -182,5 +198,5 @@ export async function readWeek(input: WeekInput): Promise<WeekReply> {
           .orderBy(asc(appointments.clientKey), asc(appointments.startsAt))
           .limit(MAX_ROWS);
 
-  return shapeWeek(input.weekStart, weekRows, historyRows);
+  return shapeWeek(input.weekStart, weekRows, historyRows, pendingClients);
 }
