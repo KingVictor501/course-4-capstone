@@ -34,7 +34,8 @@ export default async function StatusPage() {
 
       <h2>Pending</h2>
       <p className="text-sm">
-        The worker&apos;s proposals waiting for your yes or no. Deciding records your answer only: nothing is written to a client yet.
+        The worker&apos;s proposals waiting for your yes or no. Approving a deposit sets that client&apos;s deposit flag. Approving a pass clears
+        their no-shows through that week. The other calls only record your answer. Rejecting changes nothing.
       </p>
       {pending.length === 0 ? (
         <p className="rounded-lg border border-border bg-surface p-3">Nothing is waiting.</p>

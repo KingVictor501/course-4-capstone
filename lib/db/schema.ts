@@ -4,6 +4,7 @@
 //   - rate_limits: counters for the rate limiter, so limits work across servers.
 //   - appointments: the records the weekly Digest reads (made-up appointments for Fade Factory).
 //   - proposals: what the worker suggests for each flagged client, waiting for the builder's yes.
+//   - client_flags: what approved proposals set on a client: a deposit flag, and a date their no-shows are cleared through.
 //   - audit: one line for every touch of a record (who, what, when), never the record's contents.
 //   - settings: exactly one row, the stop switch and Ben's rule numbers.
 // WHO USES IT: lib/db/client.ts (so queries know the tables), lib/logger.ts (saves log rows),
@@ -140,6 +141,23 @@ export const proposals = pgTable(
   // One proposal per client per week, so running the worker twice can't double up.
   (t) => [uniqueIndex("proposals_week_client_idx").on(t.weekStart, t.clientKey)],
 );
+
+// What the builder's approvals have set on a client, one row per client code. It is the only place
+// an approved proposal writes: the appointments themselves are never touched, so the shop's history
+// and each running no-show count stay exactly as recorded.
+//   depositRequired       true once a "deposit" proposal is approved: the client pays a deposit to schedule
+//   noShowsClearedThrough once a "pass" proposal is approved: no-shows on or before this date no
+//                         longer count toward the strikes
+// Like every record it carries a mark (copied from the client's own appointments), default test.
+export const clientFlags = pgTable("client_flags", {
+  clientKey: text("client_key").primaryKey(),
+  mark: recordMark("mark").notNull().default("test"),
+  depositRequired: boolean("deposit_required").notNull().default(false),
+  noShowsClearedThrough: date("no_shows_cleared_through"),
+  // The approved proposal that last changed this row.
+  lastProposalId: uuid("last_proposal_id").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
 
 // Who touched a record.
 //   worker    the Digest worker

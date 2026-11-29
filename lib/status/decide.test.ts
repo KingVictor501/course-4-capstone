@@ -5,7 +5,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decideInput, sameOrigin } from "./decide";
+import { decideInput, planApply, sameOrigin } from "./decide";
 
 const ID = "0b7c1d2e-3f4a-4b6c-8d9e-0a1b2c3d4e5f";
 
@@ -24,4 +24,12 @@ test("only a request from this same site is allowed", () => {
   assert.equal(sameOrigin(mine("https://evil.example")), false, "another site");
   assert.equal(sameOrigin(mine()), false, "no Origin header");
   assert.equal(sameOrigin(mine("not a url")), false);
+});
+
+test("approving a deposit sets the flag, approving a pass clears through the week's Saturday, and hand-offs change nothing", () => {
+  assert.deepEqual(planApply("deposit", "2026-11-17"), { field: "deposit_required", after: "true" });
+  assert.deepEqual(planApply("pass", "2026-11-17"), { field: "no_shows_cleared_through", after: "2026-11-21" });
+  for (const call of ["close_call", "suspicious", "mismatch", "clear", ""]) {
+    assert.equal(planApply(call, "2026-11-17"), null, call);
+  }
 });
