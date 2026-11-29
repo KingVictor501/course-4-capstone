@@ -10,7 +10,8 @@
     "test": "tsx --test lib/*.test.ts lib/*/*.test.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
-    "batch:load": "tsx scripts/load-batch.ts"
+    "batch:load": "tsx scripts/load-batch.ts",
+    "discord:test": "tsx scripts/discord-test.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.4.0",
