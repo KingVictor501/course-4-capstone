@@ -119,6 +119,13 @@ test("a broken check never throws into the worker's reply", async () => {
   assert.deepEqual(world.sent, []);
 });
 
+test("one is written as a singular, and more as a plural", () => {
+  assert.match(readsMessage(1, 1, null), /^ALERT: 1 read of the week in 60 minutes \(threshold 1\)/);
+  assert.match(readsMessage(2, 1, null), /^ALERT: 2 reads of the week/);
+  assert.match(proposalsMessage(1, 1, null), /^ALERT: 1 proposal attempt in 10 minutes/);
+  assert.match(proposalsMessage(10, 10, null), /^ALERT: 10 proposal attempts in/);
+});
+
 test("the messages carry counts, a week and the link, and nothing a record could hold", () => {
   const all = [readsMessage(7, 6, "https://x.test/admin/status"), proposalsMessage(12, 10, null), suspiciousMessage(2, "2026-11-17", null)];
   for (const text of all) {

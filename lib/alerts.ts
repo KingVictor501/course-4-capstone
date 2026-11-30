@@ -64,11 +64,11 @@ export function thresholdFor(kind: "reads" | "proposals", env: Record<string, st
 // The three messages. Each begins "ALERT:" and names a count or a week, plus the status page link
 // when there is one. None can hold a record's text, because none is ever given any.
 export function readsMessage(count: number, threshold: number, link: string | null): string {
-  const text = `ALERT: ${count} reads of the week in ${ALERTS.reads.windowMin} minutes (threshold ${threshold}). Check the run.`;
+  const text = `ALERT: ${count} ${count === 1 ? "read" : "reads"} of the week in ${ALERTS.reads.windowMin} minutes (threshold ${threshold}). Check the run.`;
   return link ? `${text} Status page: ${link}` : text;
 }
 export function proposalsMessage(count: number, threshold: number, link: string | null): string {
-  const text = `ALERT: ${count} proposal attempts in ${ALERTS.proposals.windowMin} minutes (threshold ${threshold}). Check the run; the stop switch blocks more.`;
+  const text = `ALERT: ${count} proposal ${count === 1 ? "attempt" : "attempts"} in ${ALERTS.proposals.windowMin} minutes (threshold ${threshold}). Check the run; the stop switch blocks more.`;
   return link ? `${text} Status page: ${link}` : text;
 }
 export function suspiciousMessage(count: number, weekStart: string, link: string | null): string {
