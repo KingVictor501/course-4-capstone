@@ -164,3 +164,27 @@ test("two identical proposals at the same moment: one saves and posts, the other
   assert.deepEqual(events, ["discord"], "exactly one message");
   assert.deepEqual(touches.map((t) => t.action).sort(), ["propose", "propose-duplicate"]);
 });
+
+test("the volume check runs after a good read's audit line, with the suspicious count, and never after a refusal", async () => {
+  const events: string[] = [];
+  const { deps } = fakes(async () => REPLY);
+  const wired = {
+    ...deps,
+    recordTouch: async () => void events.push("audit"),
+    afterRead: async (week: string, suspicious: number) => void events.push(`check ${week} ${suspicious}`),
+  };
+  await handleReadWeek({ weekStart: "2026-11-17" }, wired);
+  assert.deepEqual(events, ["audit", "check 2026-11-17 1"]);
+  events.length = 0;
+  await handleReadWeek({ weekStart: "2026-11-18" }, wired);
+  assert.deepEqual(events, ["audit"], "a refused date is audited but not counted as a read");
+});
+
+test("the volume check runs after every proposal attempt, however it ends", async () => {
+  for (const result of [{ ok: true, id: PROPOSAL_ID }, { ok: false, reason: "paused" }, new Error("down")] as const) {
+    const { deps, events } = proposeFakes(result as SaveResult | Error);
+    await handleProposeCall(GOOD_PROPOSAL, { ...deps, afterAttempt: async () => void events.push("check") });
+    assert.equal(events[events.length - 1], "check", "the check is last, after the audit line");
+    assert.ok(events.indexOf("audit") < events.indexOf("check"));
+  }
+});

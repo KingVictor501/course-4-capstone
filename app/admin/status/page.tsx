@@ -1,5 +1,6 @@
 // app/admin/status/page.tsx
 // WHAT IT'S FOR: the status page, at /admin/status. Behind the sign-in, it shows:
+//   Last run        when the worker last read the week (Eastern), and how many rows
 //   Needs you        proposals I rejected: I deal with those clients myself, then press Handled
 //   Pending          the worker's proposals waiting for my yes or no, with Approve and Reject
 //   Worker activity  the newest audit lines: who touched the door, what, when, how many rows
@@ -18,8 +19,8 @@ import { unauthorized } from "next/navigation";
 import DecideButtons from "@/components/DecideButtons";
 import HandledButton from "@/components/HandledButton";
 import { isSignedIn } from "@/lib/auth/status-access";
-import { clientFlagsList, needsYou, pendingProposals, recentAudit, recordsSummary } from "@/lib/status/data";
-import { auditDay, formatAuditLine } from "@/lib/status/rules";
+import { clientFlagsList, lastRun, needsYou, pendingProposals, recentAudit, recordsSummary } from "@/lib/status/data";
+import { auditDay, formatAuditLine, logTime } from "@/lib/status/rules";
 
 export const metadata: Metadata = { title: "Status", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -28,11 +29,14 @@ export default async function StatusPage() {
   // The sign-in check comes first. Nothing below runs, and nothing is read, without it.
   if (!(await isSignedIn())) unauthorized();
 
-  const [rejected, pending, lines, records, flags] = await Promise.all([needsYou(), pendingProposals(), recentAudit(), recordsSummary(), clientFlagsList()]);
+  const [rejected, pending, lines, records, flags, last] = await Promise.all([needsYou(), pendingProposals(), recentAudit(), recordsSummary(), clientFlagsList(), lastRun()]);
 
   return (
     <main className="!max-w-4xl">
       <h1 className="!mt-2">Status</h1>
+      <p className="rounded-lg border border-border bg-surface p-3">
+        <strong>Last run:</strong> {last ? `${logTime(last.ts)} (Eastern), ${last.rows ?? 0} rows read` : "the worker has not read the week yet"}
+      </p>
 
       <h2>Needs you</h2>
       <p className="text-sm">

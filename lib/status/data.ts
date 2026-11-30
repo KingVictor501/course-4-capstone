@@ -76,6 +76,18 @@ export async function needsYou(limit = 50): Promise<PendingRow[]> {
     .limit(limit);
 }
 
+// When the worker last read the week: the newest "read-week" audit line's time (an ISO string)
+// and its row count, or null if it has never run. Only the time and a count, nothing from a record.
+export async function lastRun(): Promise<{ ts: string; rows: number | null } | null> {
+  const rows = await getDb()
+    .select({ ts: audit.ts, rows: audit.rows })
+    .from(audit)
+    .where(eq(audit.action, "read-week"))
+    .orderBy(desc(audit.ts))
+    .limit(1);
+  return rows[0] ? { ts: rows[0].ts.toISOString(), rows: rows[0].rows } : null;
+}
+
 // The newest audit lines, newest first. Only four columns are read: actor, action, rows and time.
 export async function recentAudit(limit = 50): Promise<AuditLine[]> {
   const rows = await getDb()

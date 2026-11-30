@@ -6,6 +6,7 @@
 //   propose_call   saves ONE proposal (status "proposed") for one client and week, then posts an
 //                  approval message to Discord. It changes nothing else: it never writes a deposit
 //                  flag, never clears a no-show, never touches an appointment.
+// After each call the door also runs the volume checks (lib/alerts.ts), which can page my Discord.
 // There is no apply or approve ability here, and there never will be: approving happens outside
 // the door, by me, the builder.
 // WHO USES IT: app/api/mcp/route.ts, after the key, host and origin checks have passed.
@@ -14,6 +15,7 @@
 // createMcpHandler and McpServer come from the official MCP toolkit (@modelcontextprotocol/server).
 import { createMcpHandler, McpServer, type McpHttpHandler } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import { checkAfterProposal, checkAfterRead } from "../alerts";
 import { recordTouch, type Touch } from "../audit";
 import { sendDiscordMessage } from "../discord";
 import { approvalMessage, proposalInput, statusLink, type ProposalInput } from "../digest/proposal";
@@ -32,6 +34,8 @@ const callShape = z.object({
 export type ReadWeekDeps = {
   readWeek: (input: WeekInput) => Promise<WeekReply>;
   recordTouch: (touch: Touch) => Promise<void>;
+  // The volume check that runs after a good read (lib/alerts.ts). Left out in tests that don't need it.
+  afterRead?: (weekStart: string, suspiciousCount: number) => Promise<void>;
 };
 
 // Runs one read_week call from start to finish and leaves exactly one audit line:
@@ -41,7 +45,7 @@ export type ReadWeekDeps = {
 // Only the worker's call is audited here; strangers are stopped earlier, in the route.
 export async function handleReadWeek(
   input: { weekStart: string },
-  deps: ReadWeekDeps = { readWeek, recordTouch },
+  deps: ReadWeekDeps = { readWeek, recordTouch, afterRead: (weekStart, suspicious) => checkAfterRead(weekStart, suspicious) },
 ): Promise<ToolReply> {
   const parsed = weekInput.safeParse(input);
   if (!parsed.success) {
@@ -52,6 +56,8 @@ export async function handleReadWeek(
   try {
     const reply = await deps.readWeek(parsed.data);
     await deps.recordTouch({ actor: "worker", action: "read-week", rows: reply.counts.appointments + reply.counts.history });
+    // The audit line is written first, so this read is already in the count the check looks at.
+    await deps.afterRead?.(parsed.data.weekStart, reply.counts.suspicious);
     return textReply(JSON.stringify(reply));
   } catch (error) {
     // Only the KIND of error goes to the log (e.g. DrizzleQueryError), never its message: a
@@ -79,6 +85,8 @@ export type ProposeDeps = {
   recordTouch: (touch: Touch) => Promise<void>;
   sendMessage: (text: string) => Promise<boolean>;
   appUrl: () => string | undefined;
+  // The volume check that runs after every attempt, whatever its outcome (lib/alerts.ts).
+  afterAttempt?: () => Promise<void>;
 };
 
 // Runs one propose_call from start to finish and leaves exactly one audit line:
@@ -90,7 +98,19 @@ export type ProposeDeps = {
 // and the reply says the message wasn't sent.
 export async function handleProposeCall(
   input: { weekStart: string; clientKey: string; call: string; reason: string },
-  deps: ProposeDeps = { saveProposal, recordTouch, sendMessage: sendDiscordMessage, appUrl: () => process.env.APP_URL },
+  deps: ProposeDeps = { saveProposal, recordTouch, sendMessage: sendDiscordMessage, appUrl: () => process.env.APP_URL, afterAttempt: () => checkAfterProposal() },
+): Promise<ToolReply> {
+  const reply = await runProposeCall(input, deps);
+  // Every attempt has left its audit line by now, so the check counts it.
+  await deps.afterAttempt?.();
+  return reply;
+}
+
+// The proposal itself, with its one audit line. Split out so the volume check runs after every
+// way this can end (saved, refused, duplicate, failed) without repeating it at each exit.
+async function runProposeCall(
+  input: { weekStart: string; clientKey: string; call: string; reason: string },
+  deps: ProposeDeps,
 ): Promise<ToolReply> {
   const parsed = proposalInput.safeParse(input);
   if (!parsed.success) {
