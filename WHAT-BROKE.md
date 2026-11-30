@@ -9,3 +9,6 @@ One line each time something broke or surprised me, newest at the bottom.
 - 2026-11-28: The first version of the door's failure log wrote the error message, which can carry the query's values. Changed it to log only the kind of error.
 - 2026-11-28: In its first supervised run the worker said the door confirmed a batch size of 5. The door only confirmed the week; the 5 came from my request. Small, but it breaks 'nothing the door didn't confirm'.
 - 2026-11-28: After the run, the door kept getting two requests every 5 minutes (all answered 200, no data, no audit line). Looks like Claude Code keeping its connection alive. Not a bug, but only read_week calls are audited, so these show in the general log only.
+- 2026-11-29: The worker's allow list denied shell commands, and I saved it in the project folder, so it blocked me as well as the worker and I couldn't commit. Deleted it and put it in a separate clone of the repo that only the scheduled task uses.
+- 2026-11-29: After I pointed the task at that clone, the worker found no door and stopped, as it should. The door connection is saved per project folder, so the new folder had none. Copied the connection to the clone.
+- 2026-11-29: The door passed one barber's name through as "  ray k. " next to "Ray K.", which could split a barber's counts in two. The door now trims the spaces and fixes the capitals.
