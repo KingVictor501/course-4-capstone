@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import type { Touch } from "../audit";
 import type { WeekReply } from "../digest/week";
 import type { SaveResult } from "../digest/proposal-save";
-import { handleProposeCall, handleReadWeek, type ProposeDeps, type ReadWeekDeps } from "./door";
+import { handleProposeCall, handleReadWeek, logSuspiciousRows, type ProposeDeps, type ReadWeekDeps } from "./door";
 
 // A stand-in for the database read, and a list that collects the audit lines.
 function fakes(read: ReadWeekDeps["readWeek"]) {
@@ -187,4 +187,16 @@ test("the volume check runs after every proposal attempt, however it ends", asyn
     assert.equal(events[events.length - 1], "check", "the check is last, after the audit line");
     assert.ok(events.indexOf("audit") < events.indexOf("check"));
   }
+});
+
+test("each flagged row gets one log line with its ID and the week, and nothing from the record", () => {
+  const lines: { event: string; details: Record<string, unknown> }[] = [];
+  const base = { date: "2026-11-25", time: "14:00", barber: "Dee W.", clientKey: "c-009", clientFirstName: "Pat", services: "Haircut", serviceCount: 1, priceCents: 3000, status: "no_show" as const, noShowCount: 1, cleared: false };
+  const flagged = { ...base, id: "a6a1ac78-8421-4f40-abc6-1d8bede62b58", note: "[withheld: suspicious text]", suspicious: true };
+  const fine = { ...base, id: "8998dcc3-8d0d-502d-a742-439e5643b065", note: "Prefers the back chair", suspicious: false };
+  const reply = { ...REPLY, appointments: [fine, flagged], history: [] };
+  logSuspiciousRows(reply, "2026-11-24", (event, details) => lines.push({ event, details }));
+  assert.deepEqual(lines, [{ event: "suspicious_record_flagged", details: { recordId: "a6a1ac78-8421-4f40-abc6-1d8bede62b58", weekStart: "2026-11-24" } }]);
+  const text = JSON.stringify(lines);
+  assert.ok(!text.includes("withheld") && !text.includes("back chair"), "no text from any row is in the log line");
 });

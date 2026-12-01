@@ -38,6 +38,15 @@ export type ReadWeekDeps = {
   afterRead?: (weekStart: string, suspiciousCount: number) => Promise<void>;
 };
 
+// One warning line per flagged row, so the log says WHICH record was withheld. It carries the
+// record's ID and the week only: never the text that tripped the screen, a name, a note or a price.
+// "log" is passed in so tests can capture the lines.
+export function logSuspiciousRows(reply: WeekReply, weekStart: string, write: (event: string, details: Record<string, unknown>) => void = (event, details) => log.warn(event, details)): void {
+  for (const row of [...reply.appointments, ...reply.history]) {
+    if (row.suspicious) write("suspicious_record_flagged", { recordId: row.id, weekStart });
+  }
+}
+
 // Runs one read_week call from start to finish and leaves exactly one audit line:
 //   read-week          it worked (rows = the week's appointments plus the history rows)
 //   read-week-refused  the date wasn't a real Tuesday
@@ -56,6 +65,7 @@ export async function handleReadWeek(
   try {
     const reply = await deps.readWeek(parsed.data);
     await deps.recordTouch({ actor: "worker", action: "read-week", rows: reply.counts.appointments + reply.counts.history });
+    logSuspiciousRows(reply, parsed.data.weekStart);
     // The audit line is written first, so this read is already in the count the check looks at.
     await deps.afterRead?.(parsed.data.weekStart, reply.counts.suspicious);
     return textReply(JSON.stringify(reply));
