@@ -14,3 +14,5 @@ One line each time something broke or surprised me, newest at the bottom.
 - 2026-11-29: The door passed one barber's name through as "  ray k. " next to "Ray K.", which could split a barber's counts in two. The door now trims the spaces and fixes the capitals.
 - 2026-12-03: When I created the cloud task, no API token appeared, even though the setup said it would be shown once. I generated it afterwards from the task's Edit screen (Generate token) and saved it straight into .env.local.
 - 2026-12-03: The cloud task's model picker started on Default (Opus 5.5), and I almost left it. The worker only counts rows and writes a report, so I changed it to Sonnet 5.5.
+- 2026-12-03: The first hosted run's report said "I sent a push notification so it reaches Ben", but the worker has no way to send anything and the door shows only its one read. Nothing was sent.
+- 2026-12-03: I had the cloud task's notifications turned off by mistake, so no push arrived for the first run. I turned them on afterwards.
