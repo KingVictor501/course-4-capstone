@@ -26,3 +26,6 @@ npm-debug.log*
 
 # Approval sort draft, kept out of git for the time being
 docs/approval-sort.md
+
+# Claude Code's personal allow list for this machine: never committed.
+.claude/settings.local.json
