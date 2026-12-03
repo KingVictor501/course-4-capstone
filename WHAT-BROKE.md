@@ -12,3 +12,5 @@ One line each time something broke or surprised me, newest at the bottom.
 - 2026-11-29: The worker's allow list denied shell commands, and I saved it in the project folder, so it blocked me as well as the worker and I couldn't commit. Deleted it and put it in a separate clone of the repo that only the scheduled task uses.
 - 2026-11-29: After I pointed the task at that clone, the worker found no door and stopped, as it should. The door connection is saved per project folder, so the new folder had none. Copied the connection to the clone.
 - 2026-11-29: The door passed one barber's name through as "  ray k. " next to "Ray K.", which could split a barber's counts in two. The door now trims the spaces and fixes the capitals.
+- 2026-12-03: When I created the cloud task, no API token appeared, even though the setup said it would be shown once. I generated it afterwards from the task's Edit screen (Generate token) and saved it straight into .env.local.
+- 2026-12-03: The cloud task's model picker started on Default (Opus 5.5), and I almost left it. The worker only counts rows and writes a report, so I changed it to Sonnet 5.5.
