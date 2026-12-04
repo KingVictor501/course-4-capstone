@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { BATCH, recordId, REVIEW_WEEK, type BatchRecord } from "../digest/batch";
 import { isReviewable } from "../digest/marks";
 import { WITHHELD, weekBounds, type FlagRow } from "../digest/week";
-import { buildDelivery, deliverySummary, type BuildInput, type DeliveryRow } from "./build";
+import { buildDelivery, deliverySummary, noShowWords, type BuildInput, type DeliveryRow } from "./build";
 
 // A made-up row for the tests, with sensible defaults.
 function row(over: Partial<DeliveryRow> & Pick<DeliveryRow, "clientKey" | "date" | "status">): DeliveryRow {
@@ -155,4 +155,13 @@ test("the summary at the top is written from counts only, with the right singula
     withheld: 1,
   });
   assert.equal(summary, "10 appointments: 4 completed, 5 no-shows, 1 cancelled. 1 no-show was already cleared by a pass. 2 clients are at the strike line (watching). 1 call is waiting for a yes. 1 record had its text withheld for a person to check.");
+});
+
+test("a client's no-shows read plainly, and a pass that cleared them all says so", () => {
+  assert.equal(noShowWords({ noShowsInYear: 2, standing: "watching", call: null }), "2 no-shows in 12 months");
+  assert.equal(noShowWords({ noShowsInYear: 1, standing: "proposed", call: "close_call" }), "1 no-show in 12 months");
+  assert.equal(noShowWords({ noShowsInYear: 0, standing: "approved", call: "pass" }), "no-shows cleared by a pass");
+  // Only an approved pass clears them: a pass still waiting, or a different call, keeps the count.
+  assert.equal(noShowWords({ noShowsInYear: 0, standing: "proposed", call: "pass" }), "0 no-shows in 12 months");
+  assert.equal(noShowWords({ noShowsInYear: 0, standing: "approved", call: "suspicious" }), "0 no-shows in 12 months");
 });

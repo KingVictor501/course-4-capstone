@@ -5,6 +5,8 @@
 //   buildDelivery   the week's rows, the clients' past 12 months, the approvals' flags and the
 //                   week's proposals in; the saved review out
 //   deliverySummary the short summary at the top, written from counts only
+//   noShowWords     one client's no-shows in plain words, e.g. "2 no-shows in 12 months", or
+//                   "no-shows cleared by a pass" when an approved pass cleared them all
 //
 // WHAT IT SHOWS: each barber's completed visits, no-shows (a no-show an approved pass has cleared is
 // counted as "cleared" instead), cancellations and bookings still waiting; every client who
@@ -112,6 +114,13 @@ export function deliverySummary(content: Omit<DeliveryContent, "summary">): stri
   if (content.withheld > 0) parts.push(`${plural(content.withheld, "record had its", "records had their")} text withheld for a person to check.`);
   if (watching + needsLook + waiting === 0 && content.withheld === 0) parts.push("Nothing needs a decision this week.");
   return parts.join(" ");
+}
+
+// One client's no-shows in plain words. A client whose approved pass cleared every no-show reads
+// "no-shows cleared by a pass", so Ben doesn't think they never missed one.
+export function noShowWords(client: Pick<DeliveryClient, "noShowsInYear" | "standing" | "call">): string {
+  if (client.noShowsInYear === 0 && client.standing === "approved" && client.call === "pass") return "no-shows cleared by a pass";
+  return `${plural(client.noShowsInYear, "no-show", "no-shows")} in 12 months`;
 }
 
 // Builds the saved review. Pure: no database, no clock, so it can be tested on its own.

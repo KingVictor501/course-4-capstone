@@ -11,7 +11,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { ClientStanding, DeliveryContent } from "@/lib/delivery/build";
+import { noShowWords, type ClientStanding, type DeliveryContent } from "@/lib/delivery/build";
 
 // What the page is showing right now.
 type View = { kind: "loading" } | { kind: "closed"; message: string } | { kind: "open"; content: DeliveryContent };
@@ -89,8 +89,8 @@ export default function DeliveryView() {
         <ul className="!list-none !p-0 grid gap-1">
           {c.clients.map((x) => (
             <li key={x.clientKey} className="rounded border border-border bg-bg px-3 py-2 text-sm">
-              <strong>{x.firstName || "(no name)"}</strong> <span className="font-mono">{x.clientKey}</span> · {x.noShowsInYear} no-shows in
-              12 months · {STANDING[x.standing]}
+              <strong>{x.firstName || "(no name)"}</strong> <span className="font-mono">{x.clientKey}</span> · {noShowWords(x)} ·{" "}
+              {STANDING[x.standing]}
               {x.call ? ` (${x.call.replace("_", " ")})` : ""}
               {x.onDeposit ? " · on deposit" : ""}
             </li>
