@@ -14,7 +14,7 @@ Made-up appointments for a made-up shop, kept in this app's own database. Each r
 **Who does what:**
 - Inputs: the shop's past week of appointments, plus the visit history of each client it flags, read from this app's own database through one read-only door.
 - Approves each deposit flag before it's written: me, the builder, from a Discord message.
-- Receives the weekly review: Ben, the owner. Where it's delivered (a Discord channel) is a setting in .env, not in the code.
+- Receives the weekly review: Ben, the owner, as a private link to a page made for him. For now every delivery is a dry run: it is logged as sent, with where it would have gone, and posted nowhere.
 
 **Before number:**
 I reviewed one week of the sample data by hand (about 67 appointments) in about 29 minutes. Counting was quick. Most of the time went to the clients with two or more no-shows: going back through 6 to 12 months of each one's history (visits, loyalty, consistency, revenue and no-shows) before deciding on a deposit, and writing a one- or two-sentence note on each appointment worth mentioning. Units: minutes per weekly review of one week's appointments.
@@ -31,10 +31,13 @@ A loyal regular is wrongly flagged, gets asked for a deposit at their next booki
 - What's touched: client first names, appointment dates and times, services, prices, statuses, no-show counts, and each flagged client's visit frequency and spend. Phone numbers and emails are never stored or read.
 - Where it lives: this app's own database (Postgres on Neon), separate from every other project. The appointments, the worker's proposals, the log of every touch and the settings each have their own table, never in the code repository.
 - What's logged: which client record was touched, by whom (the worker or me), when, and the flag proposed or approved. Never a client's name, phone, prices, spend or notes, and never the worker's own words if they quote a record.
-- How test records stay out: every record carries a mark (sample, test or recipient); the default is test, and the worker's review only ever reads records marked sample or recipient, so a test record never reaches Ben.
+- How test records stay out: every record carries a mark (sample, test or recipient); the default is test, and the worker's review only ever reads records marked sample or recipient, so a test record never reaches Ben. The delivery reads through the same filter, refuses to build if a test record reaches it anyway, and a delivery marked test never opens.
+
+**Delivery:**
+I make each week's delivery from the status page. The app builds Ben's review itself, from counts and client codes: each barber's completed visits, no-shows, cancellations and bookings still waiting, every client at or past the strike line and where they stand, and how many records had their text withheld. None of the worker's own words go into it, and never a note, a price or spend. The review is saved as it was when it was made, and it opens from its own private link, which shows that one delivery and nothing else. The link works for 90 days and can be revoked from the status page at any time.
 
 **Size check:**
-One worker (the weekly Digest), one door (one shop's appointment records, read-only), two writes, both on a client and both only after my yes: a deposit flag, or clearing the client's no-shows. In scope.
+One worker (the weekly Digest), one door (one shop's appointment records, read-only), two writes, both on a client and both only after my yes: a deposit flag, or clearing the client's no-shows. The status page also saves each delivery I make; it changes no client. In scope.
 
 **Later idea (parked):**
 A second worker that takes the Digest's approved deposit list and drafts a short, polite heads-up for each of those clients, for Ben to send himself. It would be a handoff between two workers, so it would need its own limits, its own entries in the log and its own place in the stop switch, and it would treat the Digest's output as data, never as instructions. Parked until the one-worker core is finished and proven; it's my candidate for the self-taught stretch.

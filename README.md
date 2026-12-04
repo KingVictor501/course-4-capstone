@@ -44,3 +44,27 @@ How the key reaches the page:
   same two places as the key. Anyone who can open the Vercel project's settings can reach the
   server's copy of the key; Secret values can't be shown again in the dashboard once saved.
 - Wrong keys are limited to 30 tries per 15 minutes per address.
+
+## Ben's delivery
+
+The status page's **Deliveries** section makes one week's review for Ben (made up) and shows its
+private link once. Each delivery is a dry run for now: it is logged as `sent (dry run)` with where
+it would have gone, and posted nowhere. Ben opens the link at `/d`, a page that shows that one
+delivery and nothing else. A link that is wrong, expired (after 90 days) or revoked opens nothing
+and gets the same plain message. The review is built by the app from records marked sample or
+recipient, never test, and holds no notes, prices or spend.
+
+How the key reaches the page:
+
+- **Where it's created:** on the server, from a secure random source, when I press **Make a
+  delivery (dry run)**. Only its SHA-256 fingerprint is saved in the database, never the key.
+- **How it travels:** it's shown to me once on the status page (the answer is never cached). The
+  link carries it after the `#` (`/d#<key>`), and a browser never sends that part to a server, so
+  it never appears in a server or Vercel log. Ben's page reads it in the browser and sends it in the
+  body of one HTTPS request to `/api/delivery/open`.
+- **Where it's stored:** nowhere on the server. Ben's browser keeps it only as part of the link
+  (its history or a bookmark).
+- **What can read it:** anyone who holds the link can open that one delivery, so the link expires,
+  can be revoked, and should never be pasted into a chat. The page tells search engines not to list
+  it and the browser never to pass its address on. Wrong links are limited to 30 tries per 15
+  minutes per address.
