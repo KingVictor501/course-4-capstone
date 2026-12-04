@@ -7,6 +7,7 @@
 //   - client_flags: what approved proposals set on a client: a deposit flag, and a date their no-shows are cleared through.
 //   - audit: one line for every touch of a record (who, what, when), never the record's contents.
 //   - settings: exactly one row, the stop switch and Ben's rule numbers.
+//   - deliveries: each weekly review made for Ben, opened only by its own private link.
 // WHO USES IT: lib/db/client.ts (so queries know the tables), lib/logger.ts (saves log rows),
 // lib/rate-limit.ts, and drizzle-kit (reads this file to write the migration SQL in /drizzle).
 // WHY THE NAME: "schema" = the blueprint of a database; ".ts" = no screen code.
@@ -207,4 +208,38 @@ export const settings = pgTable(
   },
   // The database itself refuses a second row.
   () => [check("settings_one_row", sql`id = 1`)],
+);
+
+// One row per delivery: one week's review, saved as it was when it was made, for Ben to open from
+// its own private link. The link's token is never stored, only its SHA-256 hash, so a copy of this
+// table can't open anything. The token never reaches a server log either: it rides after the "#"
+// in the link, which a browser never sends to a server.
+//   content    the saved review (counts, client codes and first names, proposals' status). Built
+//              by app code from records marked sample or recipient only, never test, and never a
+//              note, price or spend.
+//   dryRun     true while deliveries are rehearsals: made and logged as "sent (dry run)", posted nowhere.
+//   expiresAt  after this the link opens nothing (90 days after it was made).
+//   revokedAt  set when I press Revoke: the link opens nothing from then on.
+// Like every record it carries a mark, default test, and only a delivery marked sample or recipient
+// is ever opened by its link.
+export const deliveries = pgTable(
+  "deliveries",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    // The Tuesday that starts the reviewed week.
+    weekStart: date("week_start").notNull(),
+    mark: recordMark("mark").notNull().default("test"),
+    // SHA-256 of the link's token, as 64 hex characters. Unique, so one link opens one delivery.
+    tokenHash: text("token_hash").notNull(),
+    content: jsonb("content").notNull(),
+    dryRun: boolean("dry_run").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("deliveries_token_hash_idx").on(t.tokenHash),
+    // The database itself refuses a hash that isn't 64 hex characters (so a raw token can't be saved by mistake).
+    check("deliveries_token_hash_shape", sql`${t.tokenHash} ~ '^[0-9a-f]{64}$'`),
+  ],
 );
