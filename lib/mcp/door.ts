@@ -97,11 +97,14 @@ export type ProposeDeps = {
   appUrl: () => string | undefined;
   // The volume check that runs after every attempt, whatever its outcome (lib/alerts.ts).
   afterAttempt?: () => Promise<void>;
+  // Where the "why it was refused" log line goes. The app's logger unless a test swaps it.
+  write?: (event: string, details: Record<string, unknown>) => void;
 };
 
 // Runs one propose_call from start to finish and leaves exactly one audit line:
 //   propose           saved (recordId = the new proposal)
 //   propose-refused   bad input, the stop switch is on, no such no-show, or a different proposal exists
+//                     (plus one "proposal_refused" log line saying which, by a short code)
 //   propose-duplicate the very same proposal already exists: nothing added, no message sent
 //   propose-failed    the database couldn't be written
 // After it's saved, one approval message goes to Discord. If that fails the proposal stays saved
@@ -122,9 +125,13 @@ async function runProposeCall(
   input: { weekStart: string; clientKey: string; call: string; reason: string },
   deps: ProposeDeps,
 ): Promise<ToolReply> {
+  // Writes why a proposal was refused: a short code only, never the worker's text or a record's.
+  const writeRefusal = (details: Record<string, unknown>) => (deps.write ?? ((event, d) => log.info(event, d)))("proposal_refused", details);
   const parsed = proposalInput.safeParse(input);
   if (!parsed.success) {
     await deps.recordTouch({ actor: "worker", action: "propose-refused" });
+    // The client code isn't logged here: it failed the check, so it could be anything.
+    writeRefusal({ reason: "bad_input" });
     // The messages are written in lib/digest/proposal.ts and never repeat what was sent.
     return errorReply(parsed.error.issues.map((issue) => issue.message).join(" "));
   }
@@ -145,6 +152,8 @@ async function runProposeCall(
   }
   if (!saved.ok) {
     await deps.recordTouch({ actor: "worker", action: "propose-refused" });
+    // The client code passed the check above, so it's a plain code like "c-002" and safe to log.
+    writeRefusal({ reason: saved.reason, clientKey: parsed.data.clientKey });
     const why = {
       paused: "The worker is paused (the stop switch is on). Nothing was saved.",
       no_no_show: "No no-show for that client in that week was found, so nothing was saved.",
