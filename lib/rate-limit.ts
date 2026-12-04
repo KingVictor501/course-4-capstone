@@ -1,6 +1,7 @@
 // lib/rate-limit.ts
 // WHAT IT'S FOR: rate limits ("at most N tries in M minutes") on the public front doors: signing
-// in to the status page, and strangers knocking on the worker's door (/api/mcp).
+// in to the status page, strangers knocking on the worker's door (/api/mcp), and wrong delivery
+// links (/api/delivery/open).
 // The counts live in the database (the rate_limits table), not in server memory, because Vercel
 // runs the app on many servers at once and each one's memory is separate.
 //   RATE_LIMITS      every limit in one list: how many, how long, and what the visitor is told
@@ -9,7 +10,8 @@
 //   retryAfterSec    seconds until the current window ends
 //   limitKey         a one-way scrambled key, so no IP address is ever stored
 //   enforceRateLimit counts one try and stops the request with 429 when the limit is passed
-// WHO USES IT: app/api/auth/login and app/api/mcp (refused knocks only). Tested by lib/rate-limit.test.ts.
+// WHO USES IT: app/api/auth/login, app/api/mcp (refused knocks only) and app/api/delivery/open
+// (refused links only). Tested by lib/rate-limit.test.ts.
 // WHY THE NAME: it limits the rate of requests; ".ts" = no screen code.
 //
 // PRIVACY: the database stores only the scrambled key and a count. Log lines name the limit
@@ -28,6 +30,9 @@ export const RATE_LIMITS = {
   // so the real worker is never slowed down. Past the limit the answer is 429, and no more audit
   // lines are written for that address until the window ends. The message names nothing.
   door_refused_ip: { max: 30, windowMin: 15, message: "Too many tries. Please wait a few minutes." },
+  // Delivery links that open nothing (wrong, expired or revoked), counted by IP, so nobody can
+  // guess links by trying again and again. A link that opens is never counted.
+  delivery_refused_ip: { max: 30, windowMin: 15, message: "Too many tries. Please wait a few minutes." },
 } as const;
 
 export type RateLimitName = keyof typeof RATE_LIMITS;

@@ -96,3 +96,27 @@ test("the worker's door has no way to make or open a delivery", () => {
   const door = readFileSync("lib/mcp/door.ts", "utf8").replace(/\/\/.*$/gm, "");
   assert.ok(!/deliver/i.test(door), "no delivery code in the door");
 });
+
+test("Ben's page reads nothing on the server, and sends the link's key only in a request body", () => {
+  const page = readFileSync("app/d/page.tsx", "utf8").replace(/\/\/.*$/gm, "");
+  assert.ok(!/lib\/delivery\/store|getDb|getSql|openDelivery/.test(page), "the page itself reads nothing");
+  const view = readFileSync("components/DeliveryView.tsx", "utf8").replace(/\/\/.*$/gm, "");
+  assert.ok(view.includes("window.location.hash"), "the key is read from after the #");
+  assert.ok(view.includes('fetch("/api/delivery/open"'), "it asks one fixed address, with no key in it");
+  assert.ok(view.includes("body: JSON.stringify({ token })"), "the key travels in the body");
+  assert.ok(!/dangerouslySetInnerHTML/.test(view), "nothing is inserted as HTML");
+});
+
+test("the open route checks the key's shape before the database, refuses alike, and never logs the key", () => {
+  const source = readFileSync("app/api/delivery/open/route.ts", "utf8");
+  const code = source.replace(/\/\/.*$/gm, "");
+  const shape = code.indexOf("tokenInput.strict().safeParse(");
+  const lookup = code.indexOf("openDelivery(parsed.data.token)");
+  assert.ok(shape >= 0 && lookup > shape, "the shape check comes before the lookup");
+  assert.ok(code.includes('enforceRateLimit("delivery_refused_ip"'), "refused links count toward the limit");
+  assert.equal((code.match(/throw new ApiError\(404/g) ?? []).length, 1, "one 404 for every refused link");
+  assert.ok(!/export const (GET|PUT|PATCH|DELETE)\b/.test(code), "the route answers POST only");
+  for (const call of code.match(/log\.\w+\([\s\S]*?\);/g) ?? []) {
+    assert.ok(!/token/.test(call), `a log line must not carry the key: ${call.slice(0, 60)}`);
+  }
+});

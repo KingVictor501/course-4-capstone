@@ -7,9 +7,11 @@
 //                     saves it with the link key's fingerprint. Returns the key ONCE, never stored.
 //   revokeDelivery    stops one delivery's link from opening anything, once
 //   recentDeliveries  the newest deliveries for the status page: never a key or a fingerprint
+//   openDelivery      Ben's page: looks up a link's key by its fingerprint and hands back that one
+//                     delivery, only if it may open (marked sample or recipient, not expired, not revoked)
 // It is a DRY RUN: nothing is posted anywhere. DRY_RUN_DESTINATION is where a real send would go,
 // named for the log line; it is not an address and holds no webhook.
-// WHO USES IT: app/api/admin/deliver/route.ts and app/admin/status/page.tsx. The pure parts are
+// WHO USES IT: app/api/admin/deliver/route.ts, app/admin/status/page.tsx and app/api/delivery/open/route.ts. The pure parts are
 // tested by lib/delivery/store.test.ts.
 // WHY THE NAME: it stores deliveries; ".ts" = no screen code.
 
@@ -21,7 +23,7 @@ import { inReview, REVIEW_MARKS, type RecordMark } from "../digest/marks";
 import { SHOP_TIME_ZONE, weekday, type LocalDate } from "../digest/rules";
 import { addDays, localDateBetween, MAX_ROWS, rowColumns, weekBounds, weekInput, type FlagRow } from "../digest/week";
 import { buildDelivery, type DeliveryContent, type DeliveryRow, type WeekProposal } from "./build";
-import { expiresAt, newToken, tokenHash } from "./token";
+import { expiresAt, isOpenable, newToken, tokenHash } from "./token";
 
 // Where a real send would go. A dry run posts nothing; this text only names the place in the log.
 export const DRY_RUN_DESTINATION = "Ben (by Discord), not posted";
@@ -137,4 +139,23 @@ export async function recentDeliveries(limit = 20): Promise<DeliveryLine[]> {
     revokedAt: r.revokedAt ? r.revokedAt.toISOString() : null,
     appointments: (r.content as DeliveryContent).totals?.appointments ?? 0,
   }));
+}
+
+// What a link's key opens:
+//   open     the one delivery it belongs to, which may be shown
+//   closed   it belongs to a delivery that may not be shown (expired, revoked, or not sample/recipient)
+//   unknown  it belongs to no delivery
+// The visitor is told the same thing for closed and unknown; only the log tells them apart.
+export type OpenResult = { kind: "open"; id: string; content: DeliveryContent } | { kind: "closed"; id: string } | { kind: "unknown" };
+
+// Looks a key up by its fingerprint, read-only. The key itself is never stored or compared as text.
+export async function openDelivery(token: string, now: Date = new Date()): Promise<OpenResult> {
+  const [found] = await getDb()
+    .select({ id: deliveries.id, mark: deliveries.mark, expiresAt: deliveries.expiresAt, revokedAt: deliveries.revokedAt, content: deliveries.content })
+    .from(deliveries)
+    .where(eq(deliveries.tokenHash, tokenHash(token)))
+    .limit(1);
+  if (!found) return { kind: "unknown" };
+  if (!isOpenable(found, now)) return { kind: "closed", id: found.id };
+  return { kind: "open", id: found.id, content: found.content as DeliveryContent };
 }
