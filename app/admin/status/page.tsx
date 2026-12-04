@@ -1,5 +1,7 @@
 // app/admin/status/page.tsx
 // WHAT IT'S FOR: the status page, at /admin/status. Behind the sign-in, it shows:
+//   Stop switch     whether the worker is paused or running, with Pause (one click) and Resume
+//                   (asks once more). While paused, every proposal is refused at the door.
 //   Last run        when the worker last read the week (Eastern), and how many rows
 //   Needs you        proposals I rejected: I deal with those clients myself, then press Handled
 //   Pending          the worker's proposals waiting for my yes or no, with Approve and Reject
@@ -22,10 +24,12 @@ import DecideButtons from "@/components/DecideButtons";
 import DeliveryPanel from "@/components/DeliveryPanel";
 import HandledButton from "@/components/HandledButton";
 import RevokeDeliveryButton from "@/components/RevokeDeliveryButton";
+import StopSwitchButton from "@/components/StopSwitchButton";
 import { isSignedIn } from "@/lib/auth/status-access";
 import { lastFullWeek, recentDeliveries } from "@/lib/delivery/store";
 import { clientFlagsList, lastRun, needsYou, pendingProposals, recentAudit, recordsSummary } from "@/lib/status/data";
 import { auditDay, formatAuditLine, logTime } from "@/lib/status/rules";
+import { readSwitch } from "@/lib/status/stop-switch";
 
 export const metadata: Metadata = { title: "Status", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -34,12 +38,39 @@ export default async function StatusPage() {
   // The sign-in check comes first. Nothing below runs, and nothing is read, without it.
   if (!(await isSignedIn())) unauthorized();
 
-  const [rejected, pending, lines, records, flags, last, sent] = await Promise.all([needsYou(), pendingProposals(), recentAudit(), recordsSummary(), clientFlagsList(), lastRun(), recentDeliveries()]);
+  const [rejected, pending, lines, records, flags, last, sent, stop] = await Promise.all([
+    needsYou(),
+    pendingProposals(),
+    recentAudit(),
+    recordsSummary(),
+    clientFlagsList(),
+    lastRun(),
+    recentDeliveries(),
+    readSwitch(),
+  ]);
   const now = new Date();
 
   return (
     <main className="!max-w-4xl">
       <h1 className="!mt-2">Status</h1>
+      <section aria-labelledby="stop-switch" className="grid gap-2 rounded-lg border-2 border-border bg-surface p-3">
+        <h2 id="stop-switch" className="!m-0">
+          Stop switch
+        </h2>
+        <p className="!m-0">
+          {stop.paused ? (
+            <>
+              <strong>The worker is PAUSED.</strong> Every proposal is refused and nothing is saved. Reading the week still works.
+            </>
+          ) : (
+            <>
+              <strong>The worker is RUNNING.</strong> It may propose calls, and nothing is applied without your yes.
+            </>
+          )}
+          {stop.updatedAt ? ` Last changed ${logTime(stop.updatedAt)} (Eastern).` : ""}
+        </p>
+        <StopSwitchButton paused={stop.paused} />
+      </section>
       <p className="rounded-lg border border-border bg-surface p-3">
         <strong>Last run:</strong> {last ? `${logTime(last.ts)} (Eastern), ${last.rows ?? 0} rows read` : "the worker has not read the week yet"}
       </p>

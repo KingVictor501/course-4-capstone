@@ -20,7 +20,7 @@ function pagesUnder(dir: string): string[] {
 }
 
 // The functions that read the database for the status pages.
-const READS = ["searchLogs(", "recentAudit(", "recordsSummary(", "pendingProposals(", "needsYou(", "clientFlagsList(", "lastRun(", "recentDeliveries("];
+const READS = ["searchLogs(", "recentAudit(", "recordsSummary(", "pendingProposals(", "needsYou(", "clientFlagsList(", "lastRun(", "recentDeliveries(", "readSwitch("];
 
 test("there are admin pages to guard", () => {
   assert.ok(pagesUnder("app/admin").length >= 2);
@@ -119,4 +119,26 @@ test("the open route checks the key's shape before the database, refuses alike, 
   for (const call of code.match(/log\.\w+\([\s\S]*?\);/g) ?? []) {
     assert.ok(!/token/.test(call), `a log line must not carry the key: ${call.slice(0, 60)}`);
   }
+});
+
+test("the stop switch route checks the sign-in first, then the origin, and posts to Discord only for a real change", () => {
+  const source = readFileSync("app/api/admin/stop-switch/route.ts", "utf8");
+  const signIn = source.indexOf("if (!(await isSignedIn())) throw new ApiError(401");
+  assert.ok(signIn >= 0, "the route must refuse without the sign-in (401)");
+  for (const later of ["sameOrigin(request)", "request.json(", "setSwitch(", "recordTouch("]) {
+    assert.ok(source.indexOf(later) > signIn, `the sign-in check must come before ${later}`);
+  }
+  assert.ok(!/export const (GET|PUT|PATCH|DELETE)\b/.test(source), "the route answers POST only");
+  const unchanged = source.indexOf("if (!changed)");
+  const send = source.indexOf("sendDiscordMessage(switchMessage");
+  assert.ok(unchanged >= 0 && send > unchanged, "the notice is sent only after the unchanged path has returned");
+  assert.equal(source.split("sendDiscordMessage(").length - 1, 1, "exactly one place sends a message");
+});
+
+test("the door still checks the stop switch first, before it saves any proposal", () => {
+  const save = readFileSync("lib/digest/proposal-save.ts", "utf8");
+  const check = save.indexOf('if (!switchRow || switchRow.paused) return { ok: false, reason: "paused" };');
+  const insert = save.indexOf("insertProposal(input)");
+  assert.ok(check >= 0 && insert > check, "the paused check comes before the insert");
+  assert.ok(!/stop-switch|setSwitch/.test(readFileSync("lib/mcp/door.ts", "utf8")), "the door can't flip the switch");
 });
