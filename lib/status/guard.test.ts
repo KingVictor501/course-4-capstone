@@ -20,7 +20,7 @@ function pagesUnder(dir: string): string[] {
 }
 
 // The functions that read the database for the status pages.
-const READS = ["searchLogs(", "recentAudit(", "recordsSummary(", "pendingProposals(", "needsYou(", "clientFlagsList(", "lastRun("];
+const READS = ["searchLogs(", "recentAudit(", "recordsSummary(", "pendingProposals(", "needsYou(", "clientFlagsList(", "lastRun(", "recentDeliveries("];
 
 test("there are admin pages to guard", () => {
   assert.ok(pagesUnder("app/admin").length >= 2);
@@ -68,4 +68,31 @@ test("the decide route sends the confirmation only after the replay and refusal 
   assert.ok(replay >= 0 && handled >= 0 && send >= 0, "the three paths exist");
   assert.ok(send > replay && send > handled, "the message is sent only for a new decision");
   assert.equal(source.split("sendDiscordMessage(").length - 1, 1, "exactly one place sends a message");
+});
+
+test("the deliver route checks the sign-in first, then the origin, before it reads or changes anything", () => {
+  const source = readFileSync("app/api/admin/deliver/route.ts", "utf8");
+  const signIn = source.indexOf("if (!(await isSignedIn())) throw new ApiError(401");
+  assert.ok(signIn >= 0, "the route must refuse without the sign-in (401)");
+  for (const later of ["sameOrigin(request)", "request.json(", "makeDelivery(", "revokeDelivery(", "recordTouch("]) {
+    const at = source.indexOf(later);
+    assert.ok(at > signIn, `the sign-in check must come before ${later}`);
+  }
+  assert.ok(!/export const (GET|PUT|PATCH|DELETE)\b/.test(source), "the route answers POST only");
+});
+
+test("a delivery is a dry run: the deliver route posts nothing to Discord, and never logs the link or its key", () => {
+  const source = readFileSync("app/api/admin/deliver/route.ts", "utf8");
+  const code = source.replace(/\/\/.*$/gm, "");
+  assert.ok(!/discord/i.test(code), "no Discord code in the deliver route");
+  assert.ok(code.includes('status: "sent (dry run)"'), "the log line says sent (dry run)");
+  // The log calls name the delivery's ID, never the link or the key.
+  for (const call of code.match(/log\.\w+\([\s\S]*?\);/g) ?? []) {
+    assert.ok(!/\b(link|token)\b/.test(call), `a log line must not carry the link or key: ${call.slice(0, 60)}`);
+  }
+});
+
+test("the worker's door has no way to make or open a delivery", () => {
+  const door = readFileSync("lib/mcp/door.ts", "utf8").replace(/\/\/.*$/gm, "");
+  assert.ok(!/deliver/i.test(door), "no delivery code in the door");
 });

@@ -182,7 +182,8 @@ export function shapeWeek(weekStart: LocalDate, weekRows: RawRow[], historyRows:
 
 // The columns both queries read. Date and time are turned into the shop's local time by the
 // database. Phone numbers and emails don't exist in the table, so they can't be read.
-function rowColumns() {
+// Also used by the delivery (lib/delivery/store.ts), so both read a record the same way.
+export function rowColumns() {
   const local = sql`(${appointments.startsAt} at time zone ${SHOP_TIME_ZONE})`;
   return {
     id: appointments.id,
