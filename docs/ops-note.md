@@ -131,7 +131,8 @@ What else could explain it:
 
 ## What the usage page showed
 
-Checked Friday 2026-12-04 at 11:31 PM, at claude.ai under Settings > Usage:
+Checked Friday 2026-12-04 at 11:31 PM, at claude.ai under Settings > Usage
+([screenshot](evidence/usage-page.png)):
 
 - **This week: 18% used.** The week resets Tuesday at 6:00 AM, so this covers Dec 1 to Dec 4.
 - **Current session: 0% used.**
