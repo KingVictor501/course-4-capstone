@@ -46,3 +46,11 @@ export const OPEN_LINES: Record<OpenKind, { actor: AuditActor; action: string; e
   builder: { actor: "builder", action: "delivery-viewed-by-builder", event: "delivery_viewed_by_builder" },
   recipient: { actor: "recipient", action: "delivery-opened", event: "delivery_opened" },
 };
+
+// The count line on the status page: Sent, Opened and Acted, each a number of DELIVERIES, then how
+// many deliveries there are (and how many of those are my own tests).
+export function countsLine(c: { sent: number; opened: number; acted: number; total: number; tests: number }): string {
+  const of = c.total === 1 ? "1 delivery" : `${c.total} deliveries`;
+  const tests = c.tests > 0 ? `, ${c.tests} marked test` : "";
+  return `Sent ${c.sent} · Opened ${c.opened} · Acted ${c.acted} (of ${of}${tests})`;
+}

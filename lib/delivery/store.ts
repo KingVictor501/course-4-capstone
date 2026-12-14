@@ -124,17 +124,19 @@ export async function revokeDelivery(id: string): Promise<boolean> {
 }
 
 // One delivery as the status page lists it. Deliberately no key and no fingerprint.
-export type DeliveryLine = { id: string; weekStart: string; mark: string; createdAt: string; expiresAt: string; revokedAt: string | null; appointments: number };
+export type DeliveryLine = { id: string; seq: number; test: boolean; weekStart: string; mark: string; createdAt: string; expiresAt: string; revokedAt: string | null; appointments: number };
 
 // The newest deliveries, newest first.
 export async function recentDeliveries(limit = 20): Promise<DeliveryLine[]> {
   const rows = await getDb()
-    .select({ id: deliveries.id, weekStart: deliveries.weekStart, mark: deliveries.mark, createdAt: deliveries.createdAt, expiresAt: deliveries.expiresAt, revokedAt: deliveries.revokedAt, content: deliveries.content })
+    .select({ id: deliveries.id, seq: deliveries.seq, test: deliveries.test, weekStart: deliveries.weekStart, mark: deliveries.mark, createdAt: deliveries.createdAt, expiresAt: deliveries.expiresAt, revokedAt: deliveries.revokedAt, content: deliveries.content })
     .from(deliveries)
     .orderBy(desc(deliveries.createdAt))
     .limit(limit);
   return rows.map((r) => ({
     id: r.id,
+    seq: r.seq ?? 0,
+    test: r.test,
     weekStart: r.weekStart,
     mark: r.mark,
     createdAt: r.createdAt.toISOString(),

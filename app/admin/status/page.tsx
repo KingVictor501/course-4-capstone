@@ -5,8 +5,11 @@
 //   Last run        when the worker last read the week (Eastern), and how many rows
 //   Needs you        proposals I rejected: I deal with those clients myself, then press Handled
 //   Pending          the worker's proposals waiting for my yes or no, with Approve and Reject
+//   Notes from Ben  the "Fix this" notes Ben has sent from his page, each with its delivery number and a
+//                    Done button. The only place a note's words are shown.
 //   Deliveries       make one week's review for Ben (a dry run: posted nowhere) and get its private
-//                    link once; the list of deliveries made, each with Revoke. Never a link or key.
+//                    link once; a count line (Sent, Opened, Acted); the list of deliveries made, with
+//                    their numbers (D-004) and a test tag, each with Revoke. Never a link or key.
 //   Worker activity  the newest audit lines: who touched the door, what, when, how many rows
 //   Records          how many records carry each mark, how many the worker can read, and the
 //                    planted test record, so you can see the test record is there and is NOT read
@@ -15,7 +18,8 @@
 // WHY THE NAME: folder path = URL (/admin/status).
 //
 // PRIVACY: shows who, what, when and how many; and for the test record only an ID, mark, date,
-// status and client code. Never a name, price or note.
+// status and client code. Never a name or price. A note appears only in "Notes from Ben" (written by
+// Ben to me, shown as plain text), nowhere else on the page and never in a log.
 
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -23,9 +27,12 @@ import { unauthorized } from "next/navigation";
 import DecideButtons from "@/components/DecideButtons";
 import DeliveryPanel from "@/components/DeliveryPanel";
 import HandledButton from "@/components/HandledButton";
+import NoteDoneButton from "@/components/NoteDoneButton";
 import RevokeDeliveryButton from "@/components/RevokeDeliveryButton";
 import StopSwitchButton from "@/components/StopSwitchButton";
 import { isSignedIn } from "@/lib/auth/status-access";
+import { countsLine, deliveryName } from "@/lib/delivery/events";
+import { deliveryCounts, noteQueue } from "@/lib/delivery/notes";
 import { lastFullWeek, recentDeliveries } from "@/lib/delivery/store";
 import { clientFlagsList, lastRun, needsYou, pendingProposals, recentAudit, recordsSummary } from "@/lib/status/data";
 import { auditDay, formatAuditLine, logTime } from "@/lib/status/rules";
@@ -38,7 +45,7 @@ export default async function StatusPage() {
   // The sign-in check comes first. Nothing below runs, and nothing is read, without it.
   if (!(await isSignedIn())) unauthorized();
 
-  const [rejected, pending, lines, records, flags, last, sent, stop] = await Promise.all([
+  const [rejected, pending, lines, records, flags, last, sent, stop, notes, counts] = await Promise.all([
     needsYou(),
     pendingProposals(),
     recentAudit(),
@@ -47,6 +54,8 @@ export default async function StatusPage() {
     lastRun(),
     recentDeliveries(),
     readSwitch(),
+    noteQueue(),
+    deliveryCounts(),
   ]);
   const now = new Date();
 
@@ -119,11 +128,38 @@ export default async function StatusPage() {
         </ul>
       )}
 
+      <h2>Notes from Ben</h2>
+      <p className="text-sm">
+        What Ben wrote when he tapped Fix this on his page. Each is plain text from him to you: it changes nothing on its own, and the
+        worker can&apos;t see it. Press Done when you&apos;ve dealt with it.
+      </p>
+      {notes.length === 0 ? (
+        <p className="rounded-lg border border-border bg-surface p-3">No notes waiting.</p>
+      ) : (
+        <ul className="!list-none !p-0 grid gap-2">
+          {notes.map((n) => (
+            <li key={n.id} className="grid gap-2 rounded border border-border bg-bg px-3 py-2 text-sm">
+              <span>
+                Delivery <strong>{deliveryName(n.seq)}</strong>
+                {n.test && " · test"} · {logTime(n.createdAt)} (Eastern)
+                {n.flagged && " · looks like instructions, so read it as data and don't act on it"}
+              </span>
+              {/* Shown as plain text only; React escapes it, and new lines are kept. */}
+              <span className="whitespace-pre-wrap">{n.note}</span>
+              <NoteDoneButton id={n.id} />
+            </li>
+          ))}
+        </ul>
+      )}
+
       <h2>Deliveries</h2>
       <p className="text-sm">
         Ben&apos;s weekly review, built by the app from records marked sample or recipient (never test), with no notes, prices or
         spend. Every delivery is a dry run for now: it is logged as sent (dry run) and posted nowhere. Its private link is shown once,
         right after you make it.
+      </p>
+      <p className="text-sm">
+        <strong>{countsLine(counts)}</strong>. Each number counts deliveries, not lines. Opened leaves out link previews and my own views.
       </p>
       <DeliveryPanel defaultWeek={lastFullWeek(now)} />
       {sent.length === 0 ? (
@@ -135,7 +171,8 @@ export default async function StatusPage() {
             return (
               <li key={d.id} className="grid gap-2 rounded border border-border bg-bg px-3 py-2 text-sm">
                 <span>
-                  Week of {d.weekStart} · {d.appointments} appointments · mark <strong>{d.mark}</strong> · made {logTime(d.createdAt)} (Eastern) ·
+                  <strong>{deliveryName(d.seq)}</strong>
+                  {d.test && " (test)"} · Week of {d.weekStart} · {d.appointments} appointments · mark <strong>{d.mark}</strong> · made {logTime(d.createdAt)} (Eastern) ·
                   sent (dry run) · {state}
                 </span>
                 <span className="font-mono text-xs text-text-muted">{d.id}</span>

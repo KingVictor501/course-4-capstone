@@ -7,7 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { toAuditRow } from "../audit";
-import { classifyOpen, deliveryName, isKnownPreviewer, OPEN_LINES } from "./events";
+import { classifyOpen, countsLine, deliveryName, isKnownPreviewer, OPEN_LINES } from "./events";
 
 const SAFARI = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
 const CHROME = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
@@ -54,4 +54,9 @@ test("each kind writes its own line, and only Ben's is called opened", () => {
   // Every label passes the audit table's shape check, so the line really gets written.
   const id = "83cfbee8-3aa5-4036-a10b-3b6fc12b9d1c";
   for (const line of Object.values(OPEN_LINES)) assert.notEqual(toAuditRow({ actor: line.actor, action: line.action, recordId: id }), null, line.action);
+});
+
+test("the count line says deliveries, not lines, and shows the test count only when there is one", () => {
+  assert.equal(countsLine({ sent: 4, opened: 2, acted: 1, total: 6, tests: 0 }), "Sent 4 · Opened 2 · Acted 1 (of 6 deliveries)");
+  assert.equal(countsLine({ sent: 1, opened: 0, acted: 0, total: 1, tests: 1 }), "Sent 1 · Opened 0 · Acted 0 (of 1 delivery, 1 marked test)");
 });

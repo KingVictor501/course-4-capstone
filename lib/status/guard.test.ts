@@ -20,7 +20,7 @@ function pagesUnder(dir: string): string[] {
 }
 
 // The functions that read the database for the status pages.
-const READS = ["searchLogs(", "recentAudit(", "recordsSummary(", "pendingProposals(", "needsYou(", "clientFlagsList(", "lastRun(", "recentDeliveries(", "readSwitch("];
+const READS = ["searchLogs(", "recentAudit(", "recordsSummary(", "pendingProposals(", "needsYou(", "clientFlagsList(", "lastRun(", "recentDeliveries(", "readSwitch(", "noteQueue(", "deliveryCounts("];
 
 test("there are admin pages to guard", () => {
   assert.ok(pagesUnder("app/admin").length >= 2);
@@ -158,8 +158,17 @@ test("an answer changes no record and approves nothing: the answer code never to
 test("the worker's door can't reach Ben's answers or notes", () => {
   for (const file of ["lib/mcp/door.ts", "lib/mcp/tools.ts", "app/api/mcp/route.ts", "lib/digest/week.ts", "lib/digest/proposal-save.ts", "lib/digest/proposal.ts", "lib/digest/batch.ts"]) {
     const code = readFileSync(file, "utf8").replace(/\/\/.*$/gm, "");
-    assert.ok(!/deliveryAnswers|delivery_answers|lib\/delivery\/answers/.test(code), `${file} must not read the answers table`);
+    assert.ok(!/deliveryAnswers|delivery_answers|lib\/delivery\/(answers|notes)/.test(code), `${file} must not read the answers table`);
   }
+});
+
+test("the notice to Discord and the logs never carry a note: they are given none", () => {
+  const route = readFileSync("app/api/delivery/answer/route.ts", "utf8").replace(/\/\/.*$/gm, "");
+  const send = route.match(/sendDiscordMessage\([\s\S]*?\)\);/)?.[0] ?? "";
+  assert.ok(send.includes("answerNotice(") && !/note|token/i.test(send), "the message is built by answerNotice from the number and the button only");
+  const done = readFileSync("app/api/admin/note-done/route.ts", "utf8").replace(/\/\/.*$/gm, "");
+  for (const call of done.match(/log\.\w+\([\s\S]*?\);/g) ?? []) assert.ok(!/note:|\.note\b/.test(call), "the Done route logs IDs only");
+  assert.ok(done.indexOf("isSignedIn()") < done.indexOf("sameOrigin(") && done.indexOf("sameOrigin(") < done.indexOf("noteDoneInput.safeParse(") && done.indexOf("noteDoneInput.safeParse(") < done.indexOf("markNoteDone("), "sign-in, origin, input, then the change");
 });
 
 test("the stop switch route checks the sign-in first, then the origin, and posts to Discord only for a real change", () => {

@@ -8,8 +8,10 @@
 //   4. the key belongs to a delivery that may open (not expired or revoked), else the same plain 404;
 //   5. the load isn't a known link previewer (a previewer is turned away and nothing is written).
 // Then ONE statement saves the answer unless the delivery already has one (lib/delivery/answers.ts):
-//   first answer   saved. One audit line (delivery-answered) and one log line that says which button
-//                  and, for Fix this, only "queued": never the note's words.
+//   first answer   saved. One audit line (delivery-answered), a Discord message to the builder that an
+//                  answer arrived (which delivery and which button, never the note or Ben's link), and
+//                  one log line that says which button and, for Fix this, only "queued": never the
+//                  note's words. If Discord fails the answer still stands.
 //   any later tap  changes nothing. One audit line and one log line (delivery-answer-replay-ignored);
 //                  the answer tells Ben which answer stands.
 // An answer changes no appointment, proposal or client flag and approves nothing: this route imports
@@ -25,8 +27,11 @@ import { recordTouch } from "@/lib/audit";
 import { isSignedIn } from "@/lib/auth/status-access";
 import { answerInput, saveAnswer } from "@/lib/delivery/answers";
 import { classifyOpen, deliveryName } from "@/lib/delivery/events";
+import { answerNotice } from "@/lib/delivery/notice";
 import { openDelivery } from "@/lib/delivery/store";
 import { tokenInput } from "@/lib/delivery/token";
+import { appOrigin } from "@/lib/digest/proposal";
+import { sendDiscordMessage } from "@/lib/discord";
 import { log } from "@/lib/logger";
 import { clientIp, enforceRateLimit } from "@/lib/rate-limit";
 import { sameOrigin } from "@/lib/status/decide";
@@ -79,8 +84,12 @@ export const POST = withLogging("/api/delivery/answer", async (request) => {
   const saved = await saveAnswer(result.id, parsed.data);
   if (saved.saved) {
     await recordTouch({ actor, action: "delivery-answered", recordId: result.id, rows: 1 });
+    // Tell the builder an answer arrived. The notice is built from the number and the button only, so
+    // the note and Ben's link can't reach Discord. If Discord fails, the answer still stands.
+    const origin = appOrigin(process.env.APP_URL);
+    const notice = await sendDiscordMessage(answerNotice({ seq: result.seq, test: result.test, answer: parsed.data.answer, statusLink: origin ? `${origin}/admin/status` : null }));
     // For Fix this the log says only that a note was queued, never what it says.
-    log.info("delivery_answered", { deliveryId: result.id, name, test: result.test, answer: parsed.data.answer, note: parsed.data.answer === "fix" ? "queued" : "none", by: kind });
+    log.info("delivery_answered", { deliveryId: result.id, name, test: result.test, answer: parsed.data.answer, note: parsed.data.answer === "fix" ? "queued" : "none", by: kind, notice: notice ? "sent" : "not sent" });
     return Response.json({ ok: true, saved: true, answer: parsed.data.answer }, { headers: { "Cache-Control": "no-store" } });
   }
 
