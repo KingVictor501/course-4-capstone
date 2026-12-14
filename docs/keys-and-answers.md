@@ -5,7 +5,7 @@ The README links to this page.
 
 ## The status page and its sign-in
 
-The status page (`/admin/status`, with the full logs at `/admin/logs`) shows the worker's audit
+The status page (with the full logs on its own page) shows the worker's audit
 lines and how many records carry each mark. A browser that isn't signed in gets a `401` and one
 plain line: "Sign in to see this page." Nothing is read until the sign-in check passes.
 
@@ -14,7 +14,7 @@ How the key reaches the page:
 - **Where it's created:** `STATUS_KEY` is a long random value made on my computer and saved only
   in `.env.local` (for local use) and in Vercel's settings (for the live site, as a Secret). The
   two are different. It is never in the code or in git.
-- **How it travels:** I type it into the sign-in box at `/login`. It is sent once, in the body of
+- **How it travels:** I type it into the sign-in box. It is sent once, in the body of
   a POST over HTTPS. It never rides in a link, and the sign-in logs only whether it worked.
 - **Where it's stored:** the server compares it with its own copy (in constant time) and forgets
   it. The browser keeps no key, only a signed "signed in" cookie that is `HttpOnly` (page scripts

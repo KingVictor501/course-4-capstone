@@ -39,7 +39,7 @@ Today both schedules are set to report only, on the week of 2026-11-17: a cloud 
 
 ## How to stop it
 
-1. Open https://course-4-capstone.vercel.app/admin/status and sign in with the status key.
+1. Open the status page (its address is saved in my browser bookmarks, not in this repo) and sign in with the status key.
 2. Under **Stop switch**, press **Pause the worker**. The very next proposal is refused, even in
    the middle of a run, and Discord gets a "STOP SWITCH ON" notice.
 
@@ -47,7 +47,7 @@ If that doesn't work, or there is no status key, the runbook has three more ways
 switch in the database, turning off both schedules, and as a last resort deleting the door's key.
 See [runbook.md](runbook.md).
 
-To check it's stopped: the Stop switch section says paused, and `/admin/logs` shows
+To check it's stopped: the Stop switch section says paused, and the logs page shows
 `proposal_refused` with reason `paused` for any later attempt.
 
 ## Who to call

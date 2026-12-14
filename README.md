@@ -1,9 +1,10 @@
 # Weekly Digest
 
-A worker that turns a barbershop's week of appointments into one review for its owner, and
-proposes which clients should leave a deposit. Nothing about a client changes until a person says
-yes. Everything here is made up: the owner (Ben), the shop (Fade Factory), the clients and every
-appointment. No real records, ever.
+A worker that turns a barbershop's week of appointments into one weekly review for its owner, once a day, for an owner persona I defined, on made-up appointments. It suggests; it never approves. Every change to a client waits for my yes, one at a time, and one switch stops it. By hand, one sample week (about 67 appointments) took me about 29 minutes (I timed it, standing in for the owner). The projection and its assumptions are in the [numbers note](docs/numbers.md).
+
+Read more: [the case study](docs/case-study.md) · [the user guide](docs/user-guide.md) · [the handoff note](docs/ben-note.md) · [the runbook](docs/runbook.md)
+
+Everything here is made up: the owner (Ben), the shop (Fade Factory), the clients and every appointment. No real records, ever.
 
 ![An illustration of a made-up three-chair barbershop at dusk: three green barber chairs facing a long mirror, with an open appointment book and a pen on a wooden counter in the foreground.](docs/images/fade-factory-illustration.png)
 
@@ -21,10 +22,7 @@ tones, 16:9. No text, letters, numbers, logos or signs anywhere in the image.
 
 </details>
 
-Live site: https://course-4-capstone.vercel.app
-
-Guides: [user guide](docs/user-guide.md) (for Ben), [handoff note for Ben](docs/ben-note.md),
-[runbook](docs/runbook.md) (stop it, restart it, read its alerts), [what it does and why](docs/scoping.md).
+Live site: https://course-4-capstone.vercel.app. More: [what it does and why](docs/scoping.md), [keys, sign-in and Ben's answers](docs/keys-and-answers.md).
 
 ## What it is
 
@@ -83,7 +81,5 @@ Their values never go in this file, a commit, or a chat.
 
 ## More
 
-- [Keys, sign-in and Ben's answers](docs/keys-and-answers.md): how each key reaches its page, and
-  what an answer can and can't do.
 - [Handoff note](docs/handoff.md) (for whoever looks after the worker), [numbers](docs/numbers.md),
   [ops note](docs/ops-note.md), [autonomy](docs/autonomy.md), [approval sort](docs/approval-sort.md).

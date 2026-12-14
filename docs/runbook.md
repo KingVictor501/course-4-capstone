@@ -6,7 +6,7 @@ status page. It runs on two schedules: a cloud task and a task on the builder's 
 
 ## Stop it now
 
-1. Open https://course-4-capstone.vercel.app/admin/status and sign in with the status key.
+1. Open the status page (its address is saved in my browser bookmarks, not in this repo) and sign in with the status key.
 2. At the top, under **Stop switch**, press **Pause the worker**.
 
 That's all. The door checks the switch at the start of every proposal, so the worker's very next
@@ -38,14 +38,14 @@ and redeploy. Every door call is then refused, reads included.
 ## Check it's stopped
 
 - The status page's Stop switch section says the worker is paused.
-- In `/admin/logs`, any later proposal attempt shows `proposal_refused` with reason `paused`.
+- On the logs page, any later proposal attempt shows `proposal_refused` with reason `paused`.
 - No new "Digest approval needed" messages arrive in Discord.
 
 ## The two logbooks
 
 **The app's log: what really happened.** Counted from here, never from the worker's own words.
 
-- `/admin/logs` (signed in): every event, newest first, filterable by event, level, route and
+- The logs page (signed in): every event, newest first, filterable by event, level, route and
   time. Proposals show as `proposal_saved` and `proposal_refused`; decisions as
   `proposal_decided` and `decision_replay_ignored`; alarms as `alert_sent`; the switch as
   `stop_switch_changed`.

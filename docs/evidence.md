@@ -8,7 +8,7 @@ in [evidence/](evidence/).
 
 - **Live site:** https://course-4-capstone.vercel.app
 - **The door:** https://course-4-capstone.vercel.app/api/mcp (needs the door key)
-- **Status page:** https://course-4-capstone.vercel.app/admin/status (needs the status key)
+- **Status page:** behind a sign-in (needs the status key); its address is in my bookmarks, not in this repo
 
 ## The job on a trigger, and the first delivery
 
