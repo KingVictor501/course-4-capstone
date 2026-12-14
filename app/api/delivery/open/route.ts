@@ -10,12 +10,14 @@
 //   - a wrong, expired or revoked link all get the SAME plain 404, so a visitor learns nothing
 //     about which links exist; each one counts toward a rate limit per IP (30 in 15 minutes);
 //   - the answer holds only the saved review (counts, client codes and first names, standings),
-//     never a note, price or spend, and is marked no-store so no cache keeps it.
+//     never a note, price or spend, and is marked no-store so no cache keeps it. It also carries the
+//     one-line disclosure for the top of the page (built from the BUILDER_NAME setting).
 // One log line per opening names the delivery's ID only. Never the key, a name or a body.
 // WHO USES IT: components/DeliveryView.tsx, on Ben's page.
 // WHY THE NAME: folder path = URL (/api/delivery/open).
 
 import { ApiError } from "@/lib/api-error";
+import { builderNameFrom, disclosureLine } from "@/lib/delivery/disclosure";
 import { openDelivery } from "@/lib/delivery/store";
 import { tokenInput } from "@/lib/delivery/token";
 import { log } from "@/lib/logger";
@@ -53,5 +55,7 @@ export const POST = withLogging("/api/delivery/open", async (request) => {
   if (result.kind === "closed") return refuse(request, "closed", result.id);
 
   log.info("delivery_opened", { deliveryId: result.id });
-  return Response.json({ ok: true, delivery: result.content }, { headers: { "Cache-Control": "no-store" } });
+  // The disclosure line is built here, from the one BUILDER_NAME setting, so no name is typed into the page.
+  const disclosure = disclosureLine(builderNameFrom(process.env.BUILDER_NAME));
+  return Response.json({ ok: true, delivery: result.content, disclosure }, { headers: { "Cache-Control": "no-store" } });
 });

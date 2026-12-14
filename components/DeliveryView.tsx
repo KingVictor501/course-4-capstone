@@ -3,7 +3,8 @@
 // after the "#" in the address (the server never sees that part), sends it in the BODY of one
 // request to /api/delivery/open, and shows the review that comes back. Everything is plain text
 // that React escapes: no HTML from the server is ever inserted as HTML.
-// What Ben sees: a "dry run" banner, the week, the summary, each barber's counts, and every listed
+// What Ben sees: a "dry run" banner, then the disclosure line (who made this and what it can't do),
+// then the week, the summary, each barber's counts, and every listed
 // client with where they stand. Never a note, price or spend (the server never sends any).
 // WHO USES IT: app/d/page.tsx.
 // WHY THE NAME: the view of one delivery; ".tsx" = screen code.
@@ -14,7 +15,7 @@ import { useEffect, useState } from "react";
 import { noShowWords, type ClientStanding, type DeliveryContent } from "@/lib/delivery/build";
 
 // What the page is showing right now.
-type View = { kind: "loading" } | { kind: "closed"; message: string } | { kind: "open"; content: DeliveryContent };
+type View = { kind: "loading" } | { kind: "closed"; message: string } | { kind: "open"; content: DeliveryContent; disclosure: string };
 
 // What the page says when a link opens nothing (the same words the server uses).
 const NOTHING = "This link doesn't open anything. It may have expired or been revoked.";
@@ -51,8 +52,8 @@ export default function DeliveryView() {
         body: JSON.stringify({ token }),
         cache: "no-store",
       }).catch(() => null);
-      const body = (await response?.json().catch(() => null)) as { delivery?: DeliveryContent; error?: { message?: string } } | null;
-      if (response?.ok && body?.delivery) setView({ kind: "open", content: body.delivery });
+      const body = (await response?.json().catch(() => null)) as { delivery?: DeliveryContent; disclosure?: string; error?: { message?: string } } | null;
+      if (response?.ok && body?.delivery) setView({ kind: "open", content: body.delivery, disclosure: body.disclosure ?? "" });
       else setView({ kind: "closed", message: body?.error?.message ?? (response ? NOTHING : "Couldn't reach the server. Try again.") });
     })();
   }, []);
@@ -66,6 +67,8 @@ export default function DeliveryView() {
       <p className="rounded-lg border border-border bg-surface p-3 text-sm">
         <strong>Dry run.</strong> This review was made as a rehearsal and was not sent to anyone. Everyone in it is made up.
       </p>
+      {/* The disclosure line: plain text from the server (built from one setting), shown above the review. */}
+      {view.disclosure !== "" && <p className="rounded-lg border border-border bg-surface p-3">{view.disclosure}</p>}
       <h1 className="!mb-1">Your weekly review</h1>
       <p className="!mt-0">
         Fade Factory, week of {shortDate(c.week.from)} to {shortDate(c.week.to)}
