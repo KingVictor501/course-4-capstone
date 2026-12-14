@@ -13,7 +13,7 @@ in [evidence/](evidence/).
 ## The job on a trigger, and the first delivery
 
 **Runs on two schedules.** A cloud task (Sonnet 5.5, daily, plus an API trigger) and a scheduled
-task on my Mac (daily at 10 AM). Both run report-only today.
+task on my Mac (daily at about 1:35 PM; it ran at 10 AM during its first week). Both run report-only today.
 
 **A run nobody started:** the cloud task's daily schedule.
 
@@ -130,11 +130,39 @@ alarm pages and 10 held back by the cooldown.
 
 **The runbook:** [runbook.md](runbook.md). "Stop it now" is the first heading.
 
+## This week's evidence
+
+Counted from the app's own log on 2026-12-14, in Eastern time. Everyone and everything here is made up.
+
+**A week of runs.** Each line is one `read-week` audit line (one run that reached the door), by the day it happened.
+
+| Day | Runs | Who started them |
+|---|---|---|
+| Nov 29 | 6 | me, testing |
+| Nov 30 | 7 | me, testing |
+| Dec 1 | 2 | the Mac schedule at 10:07 AM, and one by me |
+| Dec 2 | 1 | the Mac schedule at 10:07 AM |
+| Dec 3 | 2 | the Mac schedule at 10:07 AM, and the cloud schedule at 1:20 PM |
+| Dec 4 | 5 | the cloud schedule at 1:20 PM, and four of mine for the stop-switch run |
+| Dec 5 to 13 | 0 | nothing reached the door; the log can't say why |
+| Dec 14 | 2 | the cloud schedule at 1:20:37 PM and the Mac schedule at 1:42:57 PM |
+
+Only runs the schedules started count toward the week the job has to show. The clean stretch began on Dec 14, so it is on day 1 of 7.
+
+**Deliveries and their sent lines.** Six deliveries have been made and the audit table holds six `delivery-dry-run` lines, one each (10 rows, actor builder, Dec 4 at 1:02 PM and 1:11 PM; Dec 14 at 12:15 PM, 2:10 PM, 2:11 PM and 4:13 PM). Each is logged as sent (dry run) and posted nowhere. Two were revoked (`delivery-revoke` lines on Dec 4 and Dec 14). The disclosure line sits at the top of the page Ben sees: [screenshot](evidence/labels/1-delivery-page-top.png).
+
+**The self-test, opened and acted.** On Dec 14 I opened a test delivery as a stranger would and answered it. The log lines, in order: `delivery-opened` (2:13 PM), `delivery-viewed-by-builder` (2:17 PM, my own signed-in browser), `delivery-opened` (2:18 PM), `delivery-answered` (2:20 PM, Fix this, with a note), `delivery-opened` (2:22 PM), `delivery-answer-replay-ignored` (2:22 PM, a second tap that changed nothing), `delivery-note-done` (2:27 PM). The status page's count line reads Sent 6, Opened 1, Acted 1, with 3 of the 6 deliveries marked test.
+
+**The labeled pictures.** The sketch and the illustration each carry their label inside the picture, and each is shown opened on its own: [the three screenshots](evidence/labels/).
+
+**The picture-reading assignment.** This job has no picture or PDF input, so I wrote a note saying so and what would have to change: [no-fit.md](no-fit.md).
+
 ## The documents
 
 - Scoping doc: [scoping.md](scoping.md)
 - Autonomy, each action's rung: [autonomy.md](autonomy.md)
 - Ops note, the week in numbers: [ops-note.md](ops-note.md)
+- Numbers note, the projection: [numbers.md](numbers.md)
 - Runbook: [runbook.md](runbook.md)
 - What broke, one line each time: [WHAT-BROKE.md](../WHAT-BROKE.md)
 - The worker's own rules: [worker/RULES.md](../worker/RULES.md), [worker/TASK.md](../worker/TASK.md),
