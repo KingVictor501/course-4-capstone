@@ -8,14 +8,18 @@
 // ".tsx" = screen code.
 
 import Link from "next/link";
+import SiteHeader from "@/components/SiteHeader";
 
 export default function Unauthorized() {
   return (
-    <main className="!max-w-sm">
-      <p>Sign in to see this page.</p>
-      <p>
-        <Link href="/login">Sign in</Link>
-      </p>
-    </main>
+    <>
+      <SiteHeader />
+      <main className="!max-w-sm">
+        <p>Sign in to see this page.</p>
+        <p>
+          <Link href="/login">Sign in</Link>
+        </p>
+      </main>
+    </>
   );
 }

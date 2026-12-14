@@ -5,14 +5,16 @@ it closes.
 
 ## Open
 
-- **"Sign in" shows on Ben's page. Closes 2026-12-15, with the answer buttons.**
-  Ben's private page (`/d`) sits inside the site's shared layout, so its header shows a "Sign in"
-  link at the top right. Ben has no account: that link is the builder's login. It makes his private
-  page look like something he's meant to sign in to. The fix isn't one line. The header lives in
-  the shared layout, so hiding it on `/d` means moving the delivery page into its own layout group
-  that has no header. I'll do it in the same change as the answer buttons, since that change
-  touches the same page.
+Nothing open.
 
 ## Closed
 
-Nothing yet.
+- **"Sign in" showed on Ben's page. Closed 2026-12-15.**
+  Ben's private page (`/d`) sat under the site's shared layout, whose header carried a "Sign in" link
+  (the builder's login) and a menu. Ben has no account, so it made his page look like something he
+  was meant to sign in to. The header no longer lives in the shared layout: the status pages, the
+  login page, the home page and the 401 page add it themselves, and Ben's page doesn't. I first planned
+  to move his page into its own layout group, but a nested layout can't remove its parent's header,
+  so that would have meant moving every other page and breaking 34 file references. Opt-in was
+  smaller. A test fails if the header returns to the root layout or onto Ben's page. Checked in a
+  production build: Ben's page renders no links at all.

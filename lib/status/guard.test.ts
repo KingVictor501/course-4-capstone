@@ -171,6 +171,22 @@ test("the notice to Discord and the logs never carry a note: they are given none
   assert.ok(done.indexOf("isSignedIn()") < done.indexOf("sameOrigin(") && done.indexOf("sameOrigin(") < done.indexOf("noteDoneInput.safeParse(") && done.indexOf("noteDoneInput.safeParse(") < done.indexOf("markNoteDone("), "sign-in, origin, input, then the change");
 });
 
+test("Ben's page never shows the builder's header or its Sign in link", () => {
+  // The header may not be in the root layout, which every page (Ben's included) sits under...
+  const root = readFileSync("app/layout.tsx", "utf8").replace(/\/\/.*$/gm, "");
+  assert.ok(!root.includes("SiteHeader"), "the root layout must not render the header");
+  // ...and nothing under Ben's page, or the component that draws it, may bring it back.
+  for (const file of ["app/d/page.tsx", "components/DeliveryView.tsx", "components/DeliveryAnswer.tsx"]) {
+    const code = readFileSync(file, "utf8").replace(/\/\/.*$/gm, "");
+    assert.ok(!/SiteHeader|NavMenu|href="\/login"/.test(code), `${file} must not show the header or a sign-in link`);
+  }
+  assert.equal(readdirSync("app/d").filter((name) => name.startsWith("layout")).length, 0, "Ben's page has no layout of its own that could add one");
+  // The pages that are mine still have it.
+  for (const file of ["app/admin/status/page.tsx", "app/admin/logs/page.tsx", "app/login/layout.tsx", "app/page.tsx", "app/unauthorized.tsx"]) {
+    assert.ok(readFileSync(file, "utf8").includes("<SiteHeader />"), `${file} keeps the header`);
+  }
+});
+
 test("the stop switch route checks the sign-in first, then the origin, and posts to Discord only for a real change", () => {
   const source = readFileSync("app/api/admin/stop-switch/route.ts", "utf8");
   const signIn = source.indexOf("if (!(await isSignedIn())) throw new ApiError(401");

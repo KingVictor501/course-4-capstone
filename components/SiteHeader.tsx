@@ -3,7 +3,9 @@
 // this browser is signed in to the status page, the Status and Logs links and Log out. Signed out, it shows
 // only "Sign in". A server component: it checks the sign-in on the server, then hands the links
 // to NavMenu (the only part that runs in the browser, for the active link and the phone menu).
-// WHO USES IT: app/layout.tsx.
+// WHO USES IT: app/admin/status/page.tsx, app/admin/logs/page.tsx, app/login/layout.tsx, app/page.tsx and
+// app/unauthorized.tsx. Never
+// the root layout or Ben's page (/d): he has no account, so he must not see a sign-in link.
 // WHY THE NAME: the site's header; ".tsx" = screen code.
 
 import Link from "next/link";
