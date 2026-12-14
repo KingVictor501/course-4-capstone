@@ -121,6 +121,19 @@ test("the open route checks the key's shape before the database, refuses alike, 
   }
 });
 
+test("the open route decides what a load was BEFORE it writes the line, and never logs the user agent", () => {
+  const source = readFileSync("app/api/delivery/open/route.ts", "utf8");
+  const code = source.replace(/\/\/.*$/gm, "");
+  const decide = code.indexOf("classifyOpen(");
+  const audit = code.indexOf("recordTouch(");
+  const logged = code.indexOf("log.info(line.event");
+  assert.ok(decide >= 0 && audit > decide && logged > decide, "the load is classified before any line is written");
+  assert.equal((code.match(/recordTouch\(/g) ?? []).length, 1, "exactly one line is written per load");
+  for (const call of code.match(/log\.\w+\([\s\S]*?\);/g) ?? []) {
+    assert.ok(!/user-agent|userAgent/i.test(call), `a log line must not carry the user agent: ${call.slice(0, 60)}`);
+  }
+});
+
 test("the stop switch route checks the sign-in first, then the origin, and posts to Discord only for a real change", () => {
   const source = readFileSync("app/api/admin/stop-switch/route.ts", "utf8");
   const signIn = source.indexOf("if (!(await isSignedIn())) throw new ApiError(401");

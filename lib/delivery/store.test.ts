@@ -8,6 +8,15 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { deliverInput, deliveryMark, DRY_RUN_DESTINATION, lastFullWeek } from "./store";
 
+test("a delivery can be marked as my own test, but only with a real true or false", () => {
+  assert.equal(deliverInput.safeParse({ action: "make", weekStart: "2026-11-17", test: true }).success, true);
+  assert.equal(deliverInput.safeParse({ action: "make", weekStart: "2026-11-17", test: false }).success, true);
+  for (const bad of ["yes", 1, null, "true"]) {
+    assert.equal(deliverInput.safeParse({ action: "make", weekStart: "2026-11-17", test: bad }).success, false, JSON.stringify(bad));
+  }
+  assert.equal(deliverInput.safeParse({ action: "revoke", id: "5f0b8d2e-4b1a-4c3d-9e8f-0a1b2c3d4e5f", test: true }).success, false, "revoke takes no test flag");
+});
+
 test("the buttons may send only 'make' with a Tuesday, or 'revoke' with a delivery ID", () => {
   assert.equal(deliverInput.safeParse({ action: "make", weekStart: "2026-11-17" }).success, true);
   assert.equal(deliverInput.safeParse({ action: "revoke", id: "5f0b8d2e-4b1a-4c3d-9e8f-0a1b2c3d4e5f" }).success, true);

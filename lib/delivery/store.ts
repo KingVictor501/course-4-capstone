@@ -1,6 +1,7 @@
 // lib/delivery/store.ts
 // WHAT IT'S FOR: the database side of deliveries, used only from the signed-in status page:
-//   deliverInput      what the Deliveries buttons may send: make one for a week, or revoke one
+//   deliverInput      what the Deliveries buttons may send: make one for a week (optionally marked as
+//                     my own test), or revoke one
 //   lastFullWeek      the Tuesday that starts the most recent week that has ended (the default week)
 //   deliveryMark      the mark a new delivery carries: recipient only if every record is, otherwise sample
 //   makeDelivery      reads the week (sample and recipient records only), builds the review, and
@@ -30,7 +31,8 @@ export const DRY_RUN_DESTINATION = "Ben (by Discord), not posted";
 
 // The buttons send exactly one of these two shapes. Anything else is refused.
 export const deliverInput = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("make"), weekStart: weekInput.shape.weekStart }).strict(),
+  // "test" marks a delivery I made to try the page myself: its taps are mine, not Ben's.
+  z.object({ action: z.literal("make"), weekStart: weekInput.shape.weekStart, test: z.boolean().optional() }).strict(),
   z.object({ action: z.literal("revoke"), id: z.uuid() }).strict(),
 ]);
 
@@ -57,7 +59,7 @@ export function deliveryMark(rows: { mark: RecordMark }[]): "sample" | "recipien
 }
 
 // What makeDelivery hands back. "token" is the link's key: shown to me once and never stored.
-export type MadeDelivery = { id: string; token: string; expiresAt: Date; content: DeliveryContent; mark: "sample" | "recipient" };
+export type MadeDelivery = { id: string; seq: number; test: boolean; token: string; expiresAt: Date; content: DeliveryContent; mark: "sample" | "recipient" };
 
 // Reads the week and builds the review, read-only. Every query passes through the mark filter, so
 // a test record is never read (and the build would refuse one anyway). Null when the week is empty.
@@ -97,16 +99,17 @@ async function readForDelivery(weekStart: LocalDate): Promise<{ content: Deliver
 }
 
 // Makes and saves one delivery for a week. Null when the week has no records to deliver.
-export async function makeDelivery(weekStart: LocalDate, now: Date = new Date()): Promise<MadeDelivery | null> {
+// "test" marks it as my own test, so every log line about it says so.
+export async function makeDelivery(weekStart: LocalDate, test = false, now: Date = new Date()): Promise<MadeDelivery | null> {
   const built = await readForDelivery(weekStart);
   if (!built) return null;
   const token = newToken();
   const expires = expiresAt(now);
   const [saved] = await getDb()
     .insert(deliveries)
-    .values({ weekStart, mark: built.mark, tokenHash: tokenHash(token), content: built.content, dryRun: true, expiresAt: expires })
-    .returning({ id: deliveries.id });
-  return { id: saved.id, token, expiresAt: expires, content: built.content, mark: built.mark };
+    .values({ weekStart, mark: built.mark, tokenHash: tokenHash(token), content: built.content, dryRun: true, expiresAt: expires, test })
+    .returning({ id: deliveries.id, seq: deliveries.seq });
+  return { id: saved.id, seq: saved.seq ?? 0, test, token, expiresAt: expires, content: built.content, mark: built.mark };
 }
 
 // Stops one delivery's link. True when it was revoked now; false when there's no such delivery
@@ -142,20 +145,23 @@ export async function recentDeliveries(limit = 20): Promise<DeliveryLine[]> {
 }
 
 // What a link's key opens:
-//   open     the one delivery it belongs to, which may be shown
+//   open     the one delivery it belongs to, which may be shown (with its number and test flag)
 //   closed   it belongs to a delivery that may not be shown (expired, revoked, or not sample/recipient)
 //   unknown  it belongs to no delivery
 // The visitor is told the same thing for closed and unknown; only the log tells them apart.
-export type OpenResult = { kind: "open"; id: string; content: DeliveryContent } | { kind: "closed"; id: string } | { kind: "unknown" };
+export type OpenResult =
+  | { kind: "open"; id: string; seq: number; test: boolean; content: DeliveryContent }
+  | { kind: "closed"; id: string }
+  | { kind: "unknown" };
 
 // Looks a key up by its fingerprint, read-only. The key itself is never stored or compared as text.
 export async function openDelivery(token: string, now: Date = new Date()): Promise<OpenResult> {
   const [found] = await getDb()
-    .select({ id: deliveries.id, mark: deliveries.mark, expiresAt: deliveries.expiresAt, revokedAt: deliveries.revokedAt, content: deliveries.content })
+    .select({ id: deliveries.id, seq: deliveries.seq, test: deliveries.test, mark: deliveries.mark, expiresAt: deliveries.expiresAt, revokedAt: deliveries.revokedAt, content: deliveries.content })
     .from(deliveries)
     .where(eq(deliveries.tokenHash, tokenHash(token)))
     .limit(1);
   if (!found) return { kind: "unknown" };
   if (!isOpenable(found, now)) return { kind: "closed", id: found.id };
-  return { kind: "open", id: found.id, content: found.content as DeliveryContent };
+  return { kind: "open", id: found.id, seq: found.seq ?? 0, test: found.test, content: found.content as DeliveryContent };
 }

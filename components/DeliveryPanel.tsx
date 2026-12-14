@@ -7,6 +7,8 @@
 // Copying: the button always selects the whole link first, then tries to copy it. If the browser
 // won't let the page copy (Safari sometimes refuses), it says so plainly and leaves the link
 // selected for Cmd+C, so an old clipboard is never pasted by mistake.
+// A tick-box marks the delivery as MY OWN TEST ("test"): its taps are mine, not Ben's, and every log
+// line about it says so.
 // WHO USES IT: app/admin/status/page.tsx.
 // WHY THE NAME: the panel that makes a delivery; ".tsx" = screen code.
 
@@ -18,6 +20,7 @@ import { useRef, useState } from "react";
 export default function DeliveryPanel({ defaultWeek }: { defaultWeek: string }) {
   const router = useRouter();
   const [week, setWeek] = useState(defaultWeek);
+  const [isTest, setIsTest] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [link, setLink] = useState<string | null>(null);
@@ -34,7 +37,7 @@ export default function DeliveryPanel({ defaultWeek }: { defaultWeek: string }) 
     const response = await fetch("/api/admin/deliver", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ action: "make", weekStart: week }),
+      body: JSON.stringify({ action: "make", weekStart: week, test: isTest }),
     }).catch(() => null);
     const body = (await response?.json().catch(() => null)) as { link?: string | null; error?: { message?: string } } | null;
     setBusy(false);
@@ -66,6 +69,10 @@ export default function DeliveryPanel({ defaultWeek }: { defaultWeek: string }) 
         <button type="button" disabled={busy || week === ""} onClick={() => void make()}>
           Make a delivery (dry run)
         </button>
+        <label className="flex items-center gap-1 text-sm">
+          <input type="checkbox" checked={isTest} onChange={(e) => setIsTest(e.target.checked)} disabled={busy} />
+          This is a test (my own taps, not Ben&apos;s)
+        </label>
       </span>
       {problem && <span className="text-sm">{problem}</span>}
       {link && (
