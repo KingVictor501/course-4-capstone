@@ -2,7 +2,7 @@
 
 The picture is `public/how-it-works.svg`. It is drawn as code (an SVG), not painted as pixels, so
 every word in it is exact and the file sits in the repo beside the handoff note. It carries the
-label "Made with AI. Checked by Doc." Claude Code drew it from the brief below, and I (Doc) opened it
+label "Sketch drawn with AI (Claude), checked by Doc." Claude Code drew it from the brief below, and I (Doc) opened it
 and read every box against how the job really runs before the label was added, on Dec 14, 2026.
 
 Everyone in it is made up. This file keeps the brief and every follow-up, word for word, in the order
@@ -32,7 +32,8 @@ Reply with only the SVG code.
 ## Follow-ups
 
 Follow-up 1 is the message I typed. Follow-ups 2 and 3 are fixes Claude Code made itself while
-checking its own drawing, and follow-up 4 was made after I checked and approved the picture. They are
+checking its own drawing, follow-up 4 was made after I checked and approved the picture, and
+follow-up 5 came from checking the label where it shows. They are
 written here as the follow-up prompts that describe each change, in the words used for it.
 
 1. My instruction to Claude Code to draw it: `do the sketch`
@@ -42,6 +43,8 @@ written here as the follow-up prompts that describe each change, in the words us
 3. After checking each step against how the job really runs, two fixes: `Step 4 must not say the AI worker prepared the review. The app builds it from the week's records and where each suggestion stands, using none of the worker's words, and Doc checks it first, so say that. In step 2, "letting it pass" can be misread, so say "a pass if they're a regular". Keep everything else the same.`
 
 4. After I opened the picture and checked it, the label: `Change the footer line from "Illustration made with AI" to "Made with AI. Checked by Doc." Keep everything else the same.`
+
+5. After a label check (a label must be readable where the picture shows, and say which AI): `Change the label to "Sketch drawn with AI (Claude), checked by Doc." Make it larger and bold, in its own rounded box at the bottom, so it is still readable when the picture is shrunk onto a phone screen. Keep everything else the same.`
 
 ## What I caught when I checked it
 

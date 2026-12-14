@@ -9,9 +9,9 @@ clients and every appointment are fictional.
 
 ![An illustration of a made-up three-chair barbershop at dusk: three green barber chairs facing a long mirror, with an open appointment book and a pen on a wooden counter in the foreground.](docs/images/fade-factory-illustration.png)
 
-*AI-generated image, made with ChatGPT on Dec 14, 2026. It is an illustration of a made-up
-barbershop, not a photo, and shows no real shop or person. It is decorative: nothing in the app
-reads or uses it.*
+*The label is on the picture itself: made with AI (ChatGPT) on Dec 14, 2026, checked by Doc. It is an
+illustration of a made-up barbershop, not a photo, and shows no real shop or person. It is
+decorative: nothing in the app reads or uses it.*
 
 <details>
 <summary>The prompt that made it</summary>

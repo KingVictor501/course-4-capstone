@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 998" width="600" height="998" role="img" aria-labelledby="t d" style="max-width:100%;height:auto">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 1016" width="600" height="1016" role="img" aria-labelledby="t d" style="max-width:100%;height:auto">
 <title id="t">How your weekly review is made</title>
 <desc id="d">Five steps, top to bottom. One: each week the shop's appointments come in. Two: an AI worker reads the week, counts visits and no-shows, suggests a deposit, or a pass for a regular, for clients who keep missing appointments, and sets aside anything that looks off. Three: Doc checks every suggestion and approves or rejects it, and nothing changes for a client without Doc's yes. Four: your review reaches you on your own private page, put together from the week's records and where each suggestion stands, and checked by Doc first. Five: you can tap Looks right, or Fix this and say what should change, and your answer changes nothing by itself.</desc>
-<rect width="600" height="998" fill="#FBF5E6"/>
+<rect width="600" height="1016" fill="#FBF5E6"/>
 <text x="300" y="50" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="24" font-weight="700" fill="#2F5D3A">How your weekly review is made</text>
 <rect x="30" y="86" width="540" height="110" rx="14" fill="#FFFFFF" stroke="#2F5D3A" stroke-width="2.5"/>
 <circle cx="64" cy="120" r="19" fill="#2F5D3A"/>
@@ -48,6 +48,7 @@
 <text x="163" y="892" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF">Looks right</text>
 <rect x="244" y="870" width="110" height="34" rx="17" fill="#FFFFFF" stroke="#9A6A36" stroke-width="2.5"/>
 <text x="299" y="892" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#9A6A36">Fix this</text>
-<text x="300" y="958" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#5A5A52">Everyone here is made up. Fade Factory is a made-up shop.</text>
-<text x="300" y="980" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#5A5A52">Made with AI. Checked by Doc.</text>
+<text x="300" y="946" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" fill="#5A5A52">Everyone here is made up. Fade Factory is a made-up shop.</text>
+<rect x="30" y="960" width="540" height="40" rx="20" fill="#F3E3CB" stroke="#9A6A36" stroke-width="2"/>
+<text x="300" y="986" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#2B2B2B">Sketch drawn with AI (Claude), checked by Doc.</text>
 </svg>
