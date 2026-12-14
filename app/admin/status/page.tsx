@@ -42,6 +42,9 @@ import { readSwitch } from "@/lib/status/stop-switch";
 export const metadata: Metadata = { title: "Status", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
+// Where the note for Ben lives: the public repo, beside the runbook. The address holds no secret.
+const HANDOFF_NOTE_URL = "https://github.com/KingVictor501/course-4-capstone/blob/main/docs/ben-note.md";
+
 export default async function StatusPage() {
   // The sign-in check comes first. Nothing below runs, and nothing is read, without it.
   if (!(await isSignedIn())) unauthorized();
@@ -65,6 +68,10 @@ export default async function StatusPage() {
       <SiteHeader />
       <main className="!max-w-4xl">
         <h1 className="!mt-2">Status</h1>
+        {/* A plain link to the note Ben is handed (docs/ben-note.md in the public repo), one click from here. */}
+        <p className="text-sm">
+          <a href={HANDOFF_NOTE_URL}>Handoff note for Ben</a>
+        </p>
         <section aria-labelledby="stop-switch" className="grid gap-2 rounded-lg border-2 border-border bg-surface p-3">
           <h2 id="stop-switch" className="!m-0">
             Stop switch
