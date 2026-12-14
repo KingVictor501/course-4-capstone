@@ -1,0 +1,404 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "fe7e6b2e-3f4a-4003-ac41-69fa46f93b92",
+  "prevIds": [
+    "2046cef2-fe15-4166-bd01-fdf8fad61415"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "audit_actor"
+      ],
+      "writes": [
+        "s|enum|public.audit_actor"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "delivery_answers"
+      ],
+      "writes": [
+        "s|tbl|public.delivery_answers",
+        "n|tbl|public.delivery_answers",
+        "e|tbl|public.delivery_answers",
+        "n|rel|public.delivery_answers",
+        "n|type|public.delivery_answers",
+        "n|rel|public.delivery_answers_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "deliveries",
+        "test"
+      ],
+      "writes": [
+        "s|col|public.deliveries.test",
+        "n|col|public.deliveries.test",
+        "e|col|public.deliveries.test"
+      ],
+      "reads": [
+        "n|tbl|public.deliveries",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "deliveries",
+        "seq"
+      ],
+      "writes": [
+        "s|col|public.deliveries.seq",
+        "n|col|public.deliveries.seq",
+        "e|col|public.deliveries.seq"
+      ],
+      "reads": [
+        "n|tbl|public.deliveries",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "deliveries",
+        "deliveries_seq_idx"
+      ],
+      "writes": [
+        "s|idx|public.deliveries_seq_idx",
+        "n|idx|public.deliveries_seq_idx",
+        "e|idx|public.deliveries_seq_idx",
+        "n|rel|public.deliveries_seq_idx"
+      ],
+      "reads": [
+        "n|tbl|public.deliveries",
+        "n|sch|public",
+        "n|col|public.deliveries.seq"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "delivery_answers",
+        "delivery_answers_delivery_idx"
+      ],
+      "writes": [
+        "s|idx|public.delivery_answers_delivery_idx",
+        "n|idx|public.delivery_answers_delivery_idx",
+        "e|idx|public.delivery_answers_delivery_idx",
+        "n|rel|public.delivery_answers_delivery_idx"
+      ],
+      "reads": [
+        "n|tbl|public.delivery_answers",
+        "n|sch|public",
+        "n|col|public.delivery_answers.delivery_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "delivery_answers"
+      ],
+      "writes": [
+        "s|fk|public.delivery_answers.delivery_answers_delivery_id_deliveries_id_fkey",
+        "n|fk|public.delivery_answers.delivery_answers_delivery_id_deliveries_id_fkey",
+        "e|fk|public.delivery_answers.delivery_answers_delivery_id_deliveries_id_fkey",
+        "n|con|public.delivery_answers.delivery_answers_delivery_id_deliveries_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.delivery_answers",
+        "n|sch|public",
+        "n|tbl|public.deliveries",
+        "n|sch|public",
+        "n|col|public.delivery_answers.delivery_id",
+        "n|col|public.deliveries.id",
+        "e|uniqueness|public.deliveries.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "delivery_answers",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deliveries",
+        "name": "test",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deliveries",
+        "name": "seq",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": {
+          "type": "always",
+          "name": "deliveries_seq_seq",
+          "increment": "1",
+          "startWith": "1",
+          "minValue": "1",
+          "maxValue": "2147483647",
+          "cache": 1,
+          "cycle": false
+        },
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_answers",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_answers",
+        "name": "delivery_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_answers",
+        "name": "answer",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_answers",
+        "name": "note",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_answers",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_answers",
+        "name": "done_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deliveries",
+        "name": "deliveries_seq_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "seq",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_answers",
+        "name": "delivery_answers_delivery_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "delivery_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_answers",
+        "name": "delivery_answers_delivery_id_deliveries_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "delivery_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "deliveries",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_answers",
+        "name": "delivery_answers_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_answers",
+        "name": "delivery_answers_answer_shape",
+        "value": "\"answer\" in ('looks_right', 'fix')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_answers",
+        "name": "delivery_answers_note_shape",
+        "value": "(\"answer\" = 'fix' and \"note\" is not null and length(btrim(\"note\")) between 1 and 500) or (\"answer\" = 'looks_right' and \"note\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"audit_actor\"]",
+      "set": {
+        "values": [
+          "worker",
+          "builder",
+          "stranger",
+          "recipient"
+        ]
+      }
+    }
+  ]
+}

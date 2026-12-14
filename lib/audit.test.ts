@@ -12,6 +12,13 @@ test("a plain who, what and how many becomes an audit row", () => {
   assert.deepEqual(toAuditRow({ actor: "stranger", action: "door-refused" }), { actor: "stranger", action: "door-refused", rows: null, recordId: null });
 });
 
+test("Ben's own taps can be audited as the recipient, with the delivery's id and no free text", () => {
+  const id = "83cfbee8-3aa5-4036-a10b-3b6fc12b9d1c";
+  assert.deepEqual(toAuditRow({ actor: "recipient", action: "delivery-answered", recordId: id }), { actor: "recipient", action: "delivery-answered", rows: null, recordId: id });
+  assert.deepEqual(toAuditRow({ actor: "recipient", action: "delivery-answer-replay-ignored", rows: 0, recordId: id })?.action, "delivery-answer-replay-ignored");
+  assert.equal(toAuditRow({ actor: "ben" as Touch["actor"], action: "delivery-opened" }), null, "an unknown actor is refused");
+});
+
 test("an action must be a few lowercase words joined by dashes, so free text can't get in", () => {
   for (const bad of ["", "Read Week", "read_week", "read-week: Andre no-showed", "read-week-for-client-c-002-today", "a".repeat(41), "read-week\nAndre"]) {
     assert.equal(toAuditRow({ actor: "worker", action: bad }), null, bad);

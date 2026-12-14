@@ -16,7 +16,7 @@
 import { log } from "./logger";
 
 // Who touched it. Matches the audit_actor list in lib/db/schema.ts.
-export type AuditActor = "worker" | "builder" | "stranger";
+export type AuditActor = "worker" | "builder" | "stranger" | "recipient";
 
 // One touch. There is deliberately no field for free text.
 export type Touch = {
@@ -32,7 +32,7 @@ export type Touch = {
 // What goes into the audit table.
 export type AuditRow = { actor: AuditActor; action: string; rows: number | null; recordId: string | null };
 
-const ACTORS: readonly AuditActor[] = ["worker", "builder", "stranger"];
+const ACTORS: readonly AuditActor[] = ["worker", "builder", "stranger", "recipient"];
 const ACTION_SHAPE = /^[a-z]+(-[a-z]+){0,3}$/;
 const UUID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

@@ -8,6 +8,7 @@
 //   - audit: one line for every touch of a record (who, what, when), never the record's contents.
 //   - settings: exactly one row, the stop switch and Ben's rule numbers.
 //   - deliveries: each weekly review made for Ben, opened only by its own private link.
+//   - delivery_answers: Ben's one answer to a delivery (Looks right, or Fix this with a note). The door never reads it.
 // WHO USES IT: lib/db/client.ts (so queries know the tables), lib/logger.ts (saves log rows),
 // lib/rate-limit.ts, and drizzle-kit (reads this file to write the migration SQL in /drizzle).
 // WHY THE NAME: "schema" = the blueprint of a database; ".ts" = no screen code.
@@ -167,7 +168,8 @@ export const clientFlags = pgTable("client_flags", {
 //   worker    the Digest worker
 //   builder   me, approving or turning down
 //   stranger  anyone who reached the door without a valid key (refused)
-export const auditActor = pgEnum("audit_actor", ["worker", "builder", "stranger"]);
+// "recipient" is Ben, opening or answering his own delivery through its private link.
+export const auditActor = pgEnum("audit_actor", ["worker", "builder", "stranger", "recipient"]);
 
 // One line for every touch, e.g. "17:15:08 worker read-week 67 rows".
 // Never holds a name, price, note or anything quoted from a record: only who, what, when,
@@ -236,10 +238,46 @@ export const deliveries = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    // True when I made it to test the page myself: its taps are mine, not Ben's. It opens like any
+    // other delivery (this is NOT the record mark above) and every log line about it says test.
+    test: boolean("test").notNull().default(false),
+    // The delivery's number, shown as D-001, D-002 ... so log lines name it without its long id.
+    seq: integer("seq").generatedAlwaysAsIdentity(),
   },
   (t) => [
     uniqueIndex("deliveries_token_hash_idx").on(t.tokenHash),
+    uniqueIndex("deliveries_seq_idx").on(t.seq),
     // The database itself refuses a hash that isn't 64 hex characters (so a raw token can't be saved by mistake).
     check("deliveries_token_hash_shape", sql`${t.tokenHash} ~ '^[0-9a-f]{64}$'`),
+  ],
+);
+
+// Ben's ONE answer to a delivery, from the buttons on his page.
+//   answer   looks_right (no note) or fix (a note is required: what should change)
+//   note     his words, 1 to 500 characters. Kept ONLY here and shown ONLY on my status page: never
+//            in a log line, never sent to Discord, and never in any table the worker's door reads.
+//   doneAt   set when I press Done on the note, so it leaves the queue.
+// One row per delivery (a unique index), so a second answer can't replace the first: the database
+// refuses it. An answer changes no appointment, proposal or client flag.
+export const deliveryAnswers = pgTable(
+  "delivery_answers",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    deliveryId: uuid("delivery_id")
+      .notNull()
+      .references(() => deliveries.id),
+    answer: text("answer").notNull(),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    doneAt: timestamp("done_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("delivery_answers_delivery_idx").on(t.deliveryId),
+    check("delivery_answers_answer_shape", sql`${t.answer} in ('looks_right', 'fix')`),
+    // A fix needs words (1 to 500 characters once trimmed); Looks right has none.
+    check(
+      "delivery_answers_note_shape",
+      sql`(${t.answer} = 'fix' and ${t.note} is not null and length(btrim(${t.note})) between 1 and 500) or (${t.answer} = 'looks_right' and ${t.note} is null)`,
+    ),
   ],
 );
