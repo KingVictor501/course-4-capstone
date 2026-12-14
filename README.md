@@ -7,6 +7,23 @@ before their next booking. Writing a deposit flag waits for a person's yes.
 Everything here runs on made-up data. The person (Ben, the owner of Fade Factory), the shop, the
 clients and every appointment are fictional.
 
+![An illustration of a made-up three-chair barbershop at dusk: three green barber chairs facing a long mirror, with an open appointment book and a pen on a wooden counter in the foreground.](docs/images/fade-factory-illustration.png)
+
+*AI-generated image, made with ChatGPT on Dec 14, 2026. It is an illustration of a made-up
+barbershop, not a photo, and shows no real shop or person. It is decorative: nothing in the app
+reads or uses it.*
+
+<details>
+<summary>The prompt that made it</summary>
+
+A warm, friendly illustration of a small, made-up three-chair barbershop in the early evening:
+three classic barber chairs in a row facing a long mirror, a wooden counter near the front with an
+open paper appointment book and a pen, a wall clock, potted plants, and soft warm light through a
+front window. No people. Flat, clean illustration style, muted deep green, cream and warm wood
+tones, 16:9. No text, letters, numbers, logos or signs anywhere in the image.
+
+</details>
+
 - **What it does and why:** [docs/scoping.md](docs/scoping.md)
 - **Live address:** https://course-4-capstone.vercel.app
 
