@@ -11,6 +11,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
     "batch:load": "tsx scripts/load-batch.ts",
+    "batch:more": "tsx scripts/load-more-weeks.ts",
     "discord:test": "tsx scripts/discord-test.ts"
   },
   "dependencies": {
