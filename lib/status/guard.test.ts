@@ -187,6 +187,16 @@ test("Ben's page never shows the builder's header or its Sign in link", () => {
   }
 });
 
+test("the how-it-works picture is a plain image: no script or link inside it, and shown on Ben's page only as an <img>", () => {
+  const svg = readFileSync("public/how-it-works.svg", "utf8");
+  assert.ok(svg.startsWith("<svg"), "it is an SVG file");
+  assert.ok(!/<script|<foreignObject|<image|<a[ >]|href=|xlink:|url\(|on\w+=/i.test(svg), "no script, link, outside image or event handler in the picture");
+  assert.ok(svg.includes("Illustration made with AI"), "it carries its label");
+  const view = readFileSync("components/DeliveryView.tsx", "utf8").replace(/\/\/.*$/gm, "");
+  assert.ok(/<img[^>]*src="\/how-it-works\.svg"/.test(view), "Ben's page shows it with an image tag");
+  assert.ok(!/dangerouslySetInnerHTML/.test(view), "and never inserts it as code");
+});
+
 test("the stop switch route checks the sign-in first, then the origin, and posts to Discord only for a real change", () => {
   const source = readFileSync("app/api/admin/stop-switch/route.ts", "utf8");
   const signIn = source.indexOf("if (!(await isSignedIn())) throw new ApiError(401");

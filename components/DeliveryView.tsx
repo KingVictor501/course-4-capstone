@@ -5,7 +5,9 @@
 // that React escapes: no HTML from the server is ever inserted as HTML.
 // What Ben sees: a "dry run" banner, then the disclosure line (who made this and what it can't do),
 // then the week, the summary, each barber's counts, and every listed
-// client with where they stand, then the two answer buttons (components/DeliveryAnswer.tsx).
+// client with where they stand, a folded "How this review is made" picture, then the two answer
+// buttons (components/DeliveryAnswer.tsx). The picture is a plain file shown as an image
+// (public/how-it-works.svg), never inserted as code, so nothing in it can run.
 // Never a note, price or spend (the server never sends any).
 // WHO USES IT: app/d/page.tsx.
 // WHY THE NAME: the view of one delivery; ".tsx" = screen code.
@@ -109,6 +111,17 @@ export default function DeliveryView() {
           person is checking {c.withheld === 1 ? "it" : "them"}.
         </p>
       )}
+      <details className="rounded-lg border border-border bg-surface p-3">
+        <summary className="cursor-pointer font-semibold">How this review is made</summary>
+        {/* A plain picture, folded away so it doesn't push the answer buttons down a phone screen. */}
+        <img
+          src="/how-it-works.svg"
+          alt="How the weekly review is made, in five steps: the week's appointments come in; an AI worker reads the week and suggests a deposit or a pass, or sets aside anything that looks off; Doc checks every suggestion, and nothing changes without Doc's yes; the review reaches you on your private page; you can tap Looks right or Fix this, and your answer changes nothing by itself."
+          width={600}
+          height={976}
+          className="mx-auto mt-2 h-auto w-full max-w-[600px]"
+        />
+      </details>
       <DeliveryAnswer />
       <p className="text-sm text-text-muted">This link is private to you. Please don&apos;t forward it.</p>
     </>
