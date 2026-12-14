@@ -51,7 +51,7 @@ and redeploy. Every door call is then refused, reads included.
   `stop_switch_changed`.
 - The status page's **Worker activity** section: the audit trail, one line per action (who, what,
   how many rows, when).
-- Both live in the Neon database (tables `log_entries` and `audit`). Log lines are kept 14 days.
+- Both live in the Neon database (tables `log_entries` and `audit`). Log lines are kept 90 days.
 
 **The worker's log: what the worker says it did.**
 

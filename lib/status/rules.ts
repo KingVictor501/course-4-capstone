@@ -18,6 +18,7 @@ export const LOG_RANGES: Record<string, { hours: number; label: string }> = {
   "24h": { hours: 24, label: "Last 24 hours" },
   "7d": { hours: 24 * 7, label: "Last 7 days" },
   "14d": { hours: 24 * 14, label: "Last 14 days" },
+  "90d": { hours: 24 * 90, label: "Last 90 days" },
 };
 
 export type LogFilters = { level: LogLevel | null; event: string | null; route: string | null; range: string; rangeHours: number; hideDebug: boolean };

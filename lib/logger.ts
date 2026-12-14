@@ -3,7 +3,7 @@
 //     log.info("request_done", { method: "GET", status: 200 });
 // Each call makes ONE line of JSON (timestamp, level, event name, details) that goes to two places:
 //   1. Standard output / error, which Vercel's log stream shows (the free plan keeps only 1 hour).
-//   2. The log_entries table in the database, so the status page can search it (14 days).
+//   2. The log_entries table in the database, so the status page can search it (90 days).
 // Details are always cleaned by lib/redact.ts first, so a secret logged by mistake is hidden.
 // WHO USES IT: lib/with-logging.ts (every API route), app/api/health/route.ts, scripts/migrate.ts.
 // WHY THE NAME: it's the logger; ".ts" = no screen code.
@@ -25,8 +25,8 @@ export type LogEntry = {
 // Ranking so we can say "only show info and above".
 const LEVEL_RANK: Record<LogLevel, number> = { debug: 10, info: 20, warn: 30, error: 40 };
 
-// Keep logs this many days in the database.
-export const LOG_RETENTION_DAYS = 14;
+// Keep logs this many days in the database (90, so a full quarter of runs can still be shown).
+export const LOG_RETENTION_DAYS = 90;
 // Run the clean-up of old rows at most this often (per server instance).
 const PRUNE_EVERY_MS = 60 * 60 * 1000;
 // If the database is down, don't let waiting lines pile up forever.
@@ -89,7 +89,7 @@ export function drainPendingLogs(): LogEntry[] {
 }
 
 // Saves the waiting log lines to the log_entries table, and now and then deletes lines older
-// than 14 days. Never throws: a logging problem must not break a visitor's request.
+// than 90 days. Never throws: a logging problem must not break a visitor's request.
 export async function flushLogs(): Promise<void> {
   const batch = drainPendingLogs();
   if (batch.length === 0) return;
@@ -112,7 +112,7 @@ export async function flushLogs(): Promise<void> {
       })),
     );
 
-    // Retention rule: delete rows older than 14 days, at most once an hour per server instance.
+    // Retention rule: delete rows older than 90 days, at most once an hour per server instance.
     if (Date.now() - lastPruneAt > PRUNE_EVERY_MS) {
       lastPruneAt = Date.now();
       const cutoff = new Date(Date.now() - LOG_RETENTION_DAYS * 24 * 60 * 60 * 1000);

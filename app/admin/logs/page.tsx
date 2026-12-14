@@ -9,6 +9,7 @@ import type { Metadata } from "next";
 import { unauthorized } from "next/navigation";
 import { isSignedIn } from "@/lib/auth/status-access";
 import { searchLogs } from "@/lib/status/data";
+import { LOG_RETENTION_DAYS } from "@/lib/logger";
 import { LOG_LEVELS, LOG_RANGES, logTime, parseLogFilters } from "@/lib/status/rules";
 
 export const metadata: Metadata = { title: "Logs", robots: { index: false, follow: false } };
@@ -72,7 +73,7 @@ export default async function LogsPage({ searchParams }: { searchParams: Promise
       </form>
 
       <p className="text-sm">
-        {rows.length === 200 ? "Newest 200 lines" : `${rows.length} ${rows.length === 1 ? "line" : "lines"}`} · newest first, in shop time (Eastern). Logs are kept 14 days.
+        {rows.length === 200 ? "Newest 200 lines" : `${rows.length} ${rows.length === 1 ? "line" : "lines"}`} · newest first, in shop time (Eastern). Logs are kept {LOG_RETENTION_DAYS} days.
       </p>
 
       {rows.length === 0 ? (

@@ -41,3 +41,12 @@ test("a log line's time is shown in shop time, not UTC", () => {
   // In summer the shop is UTC-4.
   assert.equal(logTime("2026-07-04T17:00:00.000Z"), "Jul 4, 1:00:00 PM");
 });
+
+test("the log viewer can show as far back as the logs are kept", async () => {
+  const { LOG_RETENTION_DAYS } = await import("../logger");
+  const { LOG_RANGES } = await import("./rules");
+  const longest = Math.max(...Object.values(LOG_RANGES).map((r) => r.hours));
+  assert.equal(LOG_RETENTION_DAYS, 90);
+  assert.ok(longest >= LOG_RETENTION_DAYS * 24, "the longest range reaches the oldest kept line");
+  assert.equal(parseLogFilters({ range: "90d" }).rangeHours, 24 * 90);
+});
