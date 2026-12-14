@@ -33,6 +33,8 @@ export const RATE_LIMITS = {
   // Delivery links that open nothing (wrong, expired or revoked), counted by IP, so nobody can
   // guess links by trying again and again. A link that opens is never counted.
   delivery_refused_ip: { max: 30, windowMin: 15, message: "Too many tries. Please wait a few minutes." },
+  // A second tap on an answer button (a replay), counted by IP so repeated taps can't fill the log.
+  delivery_replay_ip: { max: 30, windowMin: 15, message: "Too many tries. Please wait a few minutes." },
 } as const;
 
 export type RateLimitName = keyof typeof RATE_LIMITS;

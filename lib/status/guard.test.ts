@@ -134,6 +134,34 @@ test("the open route decides what a load was BEFORE it writes the line, and neve
   }
 });
 
+test("the answer route checks, in order: the site, the key's shape, the answer's shape, the delivery, the previewer, then saves", () => {
+  const source = readFileSync("app/api/delivery/answer/route.ts", "utf8");
+  const code = source.replace(/\/\/.*$/gm, "");
+  const steps = ["sameOrigin(request)", "tokenInput.safeParse(", "answerInput.safeParse(", "openDelivery(parsed.data.token)", "classifyOpen(", "saveAnswer(", "recordTouch("].map((step) => code.indexOf(step));
+  assert.ok(steps.every((at) => at >= 0), "every step is there");
+  assert.deepEqual([...steps].sort((a, b) => a - b), steps, "and they run in that order");
+  assert.ok(!/export const (GET|PUT|PATCH|DELETE)\b/.test(code), "the route answers POST only");
+  for (const call of code.match(/log\.\w+\([\s\S]*?\);/g) ?? []) {
+    assert.ok(!/token|note:\s*parsed|\.note|user-agent|userAgent/i.test(call.replace('note: parsed.data.answer === "fix" ? "queued" : "none"', "")), `a log line must not carry the key, the note or the user agent: ${call.slice(0, 70)}`);
+  }
+});
+
+test("an answer changes no record and approves nothing: the answer code never touches appointments, proposals, flags or the stop switch", () => {
+  for (const file of ["app/api/delivery/answer/route.ts", "lib/delivery/answers.ts"]) {
+    // The only allowed mention of "decide" is the import of sameOrigin (the "came from this site" check),
+    // which happens to live in lib/status/decide.ts. It decides nothing.
+    const code = readFileSync(file, "utf8").replace(/\/\/.*$/gm, "").replace('import { sameOrigin } from "@/lib/status/decide";', "");
+    assert.ok(!/appointments|proposals|clientFlags|settings|decide|approve/i.test(code), `${file} must not reach a record, a flag or an approval`);
+  }
+});
+
+test("the worker's door can't reach Ben's answers or notes", () => {
+  for (const file of ["lib/mcp/door.ts", "lib/mcp/tools.ts", "app/api/mcp/route.ts", "lib/digest/week.ts", "lib/digest/proposal-save.ts", "lib/digest/proposal.ts", "lib/digest/batch.ts"]) {
+    const code = readFileSync(file, "utf8").replace(/\/\/.*$/gm, "");
+    assert.ok(!/deliveryAnswers|delivery_answers|lib\/delivery\/answers/.test(code), `${file} must not read the answers table`);
+  }
+});
+
 test("the stop switch route checks the sign-in first, then the origin, and posts to Discord only for a real change", () => {
   const source = readFileSync("app/api/admin/stop-switch/route.ts", "utf8");
   const signIn = source.indexOf("if (!(await isSignedIn())) throw new ApiError(401");

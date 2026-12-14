@@ -5,13 +5,15 @@
 // that React escapes: no HTML from the server is ever inserted as HTML.
 // What Ben sees: a "dry run" banner, then the disclosure line (who made this and what it can't do),
 // then the week, the summary, each barber's counts, and every listed
-// client with where they stand. Never a note, price or spend (the server never sends any).
+// client with where they stand, then the two answer buttons (components/DeliveryAnswer.tsx).
+// Never a note, price or spend (the server never sends any).
 // WHO USES IT: app/d/page.tsx.
 // WHY THE NAME: the view of one delivery; ".tsx" = screen code.
 
 "use client";
 
 import { useEffect, useState } from "react";
+import DeliveryAnswer from "@/components/DeliveryAnswer";
 import { noShowWords, type ClientStanding, type DeliveryContent } from "@/lib/delivery/build";
 
 // What the page is showing right now.
@@ -107,6 +109,7 @@ export default function DeliveryView() {
           person is checking {c.withheld === 1 ? "it" : "them"}.
         </p>
       )}
+      <DeliveryAnswer />
       <p className="text-sm text-text-muted">This link is private to you. Please don&apos;t forward it.</p>
     </>
   );

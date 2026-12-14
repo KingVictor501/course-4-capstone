@@ -11,7 +11,7 @@
 //   X-Frame-Options          an older way of saying "don't put this site in a frame"
 //   Permissions-Policy       the site never asks for the camera, microphone or location
 // (Strict-Transport-Security, "always use HTTPS", is added by Vercel already.)
-// Ben's delivery page (/d) and its one request (/api/delivery/open) get two more, which override the
+// Ben's delivery page (/d) and its two requests (/api/delivery/open and /api/delivery/answer) get two more, which override the
 // ones above for those addresses only:
 //   Referrer-Policy: no-referrer   the browser never tells another site this page's address
 //   X-Robots-Tag: noindex          search engines never list it
@@ -55,8 +55,8 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
       },
-      // Listed after the catch-all above, so for these two addresses these values win.
-      ...["/d", "/api/delivery/open"].map((source) => ({
+      // Listed after the catch-all above, so for these addresses these values win.
+      ...["/d", "/api/delivery/open", "/api/delivery/answer"].map((source) => ({
         source,
         headers: [
           { key: "Referrer-Policy", value: "no-referrer" },
