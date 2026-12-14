@@ -68,3 +68,33 @@ How the key reaches the page:
   can be revoked, and should never be pasted into a chat. The page tells search engines not to list
   it and the browser never to pass its address on. Wrong links are limited to 30 tries per 15
   minutes per address.
+
+### What Ben can answer
+
+Under the review, Ben has two buttons: **Looks right** and **Fix this**. Fix this opens a box,
+"What should change?", and won't send until it has words (up to 500 characters of plain text).
+
+- **One answer per delivery.** The database allows one answer row per delivery, so a second tap,
+  an old tab or two taps at once can't replace the first. A later tap changes nothing, is logged as
+  `delivery-answer-replay-ignored`, and the page tells Ben which answer stands.
+- **An answer changes nothing on its own.** It writes to its own table and nothing else. It never
+  touches an appointment, a proposal or a client flag, and approves nothing. A guard test fails if
+  the answer code mentions any of those.
+- **Where the note goes.** Fix this's words are stored in `delivery_answers` and shown only on the
+  signed-in status page, under **Notes from Ben**, as plain text with a **Done** button. The
+  worker's door never imports that code (a guard test checks), so the worker can't read a note.
+  Logs and audit lines say "note queued", never the words.
+- **I'm told.** When the first answer arrives, a Discord message tells me which delivery and which
+  button, and that a note is waiting. It is built from the delivery's number and the button only, so
+  it can't carry the note or Ben's link.
+- **The opened line.** Each page load writes exactly one audit line, decided before it is written:
+  `delivery-opened` (Ben), `delivery-viewed-by-builder` (my own signed-in browser) or
+  `delivery-preview-ignored` (a known link previewer, such as Slack or Discord's, which is given
+  nothing but the plain refusal). The status page's count line, **Sent · Opened · Acted**, counts
+  deliveries (not lines) from the audit table.
+- **Test deliveries.** A tick-box on the Make button marks a delivery as my own test. Every log
+  line about it says `test: true`, and it is shown as a test on the status page.
+
+Known limits: the previewer list is a fixed list of names, so a previewer that isn't on it would
+count as an open; and a private window can't be told apart from Ben's browser, which is what the
+test tick-box is for. The line "reviewed by" describes a habit, not something the page enforces.

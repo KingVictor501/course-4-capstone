@@ -1,9 +1,10 @@
 // lib/delivery/disclosure.ts
 // WHAT IT'S FOR: the one line at the top of Ben's page that says who made the review and what the
-// worker can and can't do. It answers four questions for Ben:
+// worker can and can't do. It answers five questions for Ben:
 //   who made it       an AI worker, reviewed by the builder before it reached him
 //   what it looked at the week's appointments shown on the page, and nothing else
-//   what it can't do  change anything without the builder's approval
+//   what it can't do  change anything without the builder's approval, and his answer below changes nothing on its own
+//   how to say no     tap Fix this below and say what should change
 //   how to reach me   reply to the Discord message the link came in (no phone, email or link here)
 // The builder's first name comes from ONE setting, BUILDER_NAME, never typed into the page. If the
 // setting is missing or isn't a plain first name, the line says "the builder" instead, so the page
@@ -35,7 +36,8 @@ export function disclosureLine(name: string | null): string {
   return (
     `Prepared by an AI worker and reviewed by ${who} before it reached you. ` +
     `The worker looked at Fade Factory's appointments for the week shown here, and nothing else. ` +
-    `It can't change anything without ${who}'s approval. ` +
+    `It can't change anything without ${who}'s approval, and your answer below changes nothing on its own. ` +
+    `To say no or ask for a change, tap Fix this below. ` +
     `To reach ${who}, reply to the Discord message this link came in.`
   );
 }

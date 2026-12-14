@@ -17,11 +17,12 @@ test("only a plain first name is accepted from the setting", () => {
   }
 });
 
-test("the line names the builder and answers who made it, what it looked at, what it can't do, and how to reach them", () => {
+test("the line names the builder and answers who made it, what it looked at, what it can't do, how to say no, and how to reach them", () => {
   const line = disclosureLine("Victor");
   assert.match(line, /^Prepared by an AI worker and reviewed by Victor before it reached you\./);
   assert.match(line, /looked at Fade Factory's appointments for the week shown here, and nothing else/);
-  assert.match(line, /can't change anything without Victor's approval/);
+  assert.match(line, /can't change anything without Victor's approval, and your answer below changes nothing on its own\./);
+  assert.match(line, /To say no or ask for a change, tap Fix this below\./);
   assert.match(line, /To reach Victor, reply to the Discord message this link came in\.$/);
 });
 
@@ -32,8 +33,9 @@ test("with no valid name the line says 'the builder', and never leaves a blank o
   assert.equal(/null|undefined|\s{2,}/.test(line), false);
 });
 
-test("the line holds no link, email, phone number, key or answer button wording", () => {
+test("the line holds no link, email, phone number or key, and names only the one button that says no", () => {
   const line = disclosureLine("Victor");
   assert.equal(/https?:|www\.|@|#|\d/.test(line), false, "no link, email or digits");
-  assert.equal(/your answer/i.test(line), false, "nothing about answer buttons until they exist");
+  assert.match(line, /Fix this/);
+  assert.equal(/looks right/i.test(line), false, "the line points to Fix this only; the page shows both buttons");
 });
