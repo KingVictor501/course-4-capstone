@@ -116,7 +116,7 @@ export default function DeliveryView() {
         {/* A plain picture, folded away so it doesn't push the answer buttons down a phone screen. */}
         <img
           src="/how-it-works.svg"
-          alt="How the weekly review is made, in five steps: the week's appointments come in; an AI worker reads the week and suggests a deposit or a pass, or sets aside anything that looks off; Doc checks every suggestion, and nothing changes without Doc's yes; the review reaches you on your private page; you can tap Looks right or Fix this, and your answer changes nothing by itself."
+          alt="How the weekly review is made, in five steps: the week's appointments come in; an AI worker reads the week and suggests a deposit, or a pass for a regular, or sets aside anything that looks off; Doc checks every suggestion, and nothing changes without Doc's yes; the review reaches you on your private page, put together from the week's records and where each suggestion stands, and checked by Doc first; you can tap Looks right or Fix this, and your answer changes nothing by itself."
           width={600}
           height={976}
           className="mx-auto mt-2 h-auto w-full max-w-[600px]"

@@ -191,7 +191,7 @@ test("the how-it-works picture is a plain image: no script or link inside it, an
   const svg = readFileSync("public/how-it-works.svg", "utf8");
   assert.ok(svg.startsWith("<svg"), "it is an SVG file");
   assert.ok(!/<script|<foreignObject|<image|<a[ >]|href=|xlink:|url\(|on\w+=/i.test(svg), "no script, link, outside image or event handler in the picture");
-  assert.ok(svg.includes("Illustration made with AI"), "it carries its label");
+  assert.ok(svg.includes("Made with AI. Checked by Doc."), "it carries its label: made with AI, and checked");
   const view = readFileSync("components/DeliveryView.tsx", "utf8").replace(/\/\/.*$/gm, "");
   assert.ok(/<img[^>]*src="\/how-it-works\.svg"/.test(view), "Ben's page shows it with an image tag");
   assert.ok(!/dangerouslySetInnerHTML/.test(view), "and never inserts it as code");

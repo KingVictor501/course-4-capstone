@@ -6,9 +6,9 @@ the bottom.
 
 ## What it does
 
-![How the weekly review is made, in five steps: the week's appointments come in; an AI worker reads the week and suggests a deposit or a pass, or sets aside anything that looks off; Doc checks every suggestion, and nothing changes without Doc's yes; the review reaches Ben on his private page; Ben can tap Looks right or Fix this, and his answer changes nothing by itself.](../public/how-it-works.svg)
+![How the weekly review is made, in five steps: the week's appointments come in; an AI worker reads the week and suggests a deposit, or a pass for a regular, or sets aside anything that looks off; Doc checks every suggestion, and nothing changes without Doc's yes; the review reaches Ben on his private page, put together from the week's records and where each suggestion stands, and checked by Doc first; Ben can tap Looks right or Fix this, and his answer changes nothing by itself.](../public/how-it-works.svg)
 
-*Illustration made with AI.*
+*Made with AI. Checked by Doc. How it was made: [how-it-works-prompts.md](how-it-works-prompts.md).*
 
 Once a day it reads one week of Fade Factory's appointments, counts each barber's completed visits,
 no-shows and cancellations, and finds clients who keep missing appointments. For a client with
