@@ -7,6 +7,7 @@
 
 import type { Metadata } from "next";
 import { unauthorized } from "next/navigation";
+import LogFilterForm from "@/components/LogFilterForm";
 import SiteHeader from "@/components/SiteHeader";
 import { isSignedIn } from "@/lib/auth/status-access";
 import { searchLogs } from "@/lib/status/data";
@@ -36,44 +37,15 @@ export default async function LogsPage({ searchParams }: { searchParams: Promise
       <main className="!max-w-6xl">
         <h1 className="!mt-2">Logs</h1>
 
-        <form method="get" className="grid gap-2 rounded-lg border border-border bg-surface p-3 sm:grid-cols-5 sm:items-end">
-          <label className="flex flex-col gap-1">
-            <span>Level</span>
-            <select name="level" defaultValue={filters.level ?? ""}>
-              <option value="">Any</option>
-              {LOG_LEVELS.map((l) => (
-                <option key={l} value={l}>
-                  {l[0]!.toUpperCase() + l.slice(1)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1">
-            <span>Event</span>
-            <input name="event" defaultValue={filters.event ?? ""} placeholder="request_failed" />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span>Route</span>
-            <input name="route" defaultValue={filters.route ?? ""} placeholder="/api/mcp" />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span>Time</span>
-            <select name="range" defaultValue={filters.range}>
-              {Object.entries(LOG_RANGES).map(([k, r]) => (
-                <option key={k} value={k}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="flex flex-col gap-1">
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" name="debug" value="1" defaultChecked={!filters.hideDebug} />
-              <span>Include debug</span>
-            </label>
-            <button type="submit">Filter</button>
-          </div>
-        </form>
+        <LogFilterForm
+          level={filters.level ?? ""}
+          event={filters.event ?? ""}
+          route={filters.route ?? ""}
+          range={filters.range}
+          hideDebug={filters.hideDebug}
+          levels={LOG_LEVELS}
+          ranges={Object.entries(LOG_RANGES).map(([key, r]) => ({ key, label: r.label }))}
+        />
 
         <p className="text-sm">
           {rows.length === 200 ? "Newest 200 lines" : `${rows.length} ${rows.length === 1 ? "line" : "lines"}`} · newest first, in shop time (Eastern). Logs are kept {LOG_RETENTION_DAYS} days.
